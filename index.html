@@ -851,6 +851,22 @@
       el('errorBox').classList.add('hidden');
     }
 
+    function applyPreprocessIfEnabled(ctx, width, height) {
+      if (!el('preprocessToggle').checked) return;
+      const imgData = ctx.getImageData(0, 0, width, height);
+      const data = imgData.data;
+      const contrast = 1.38;
+      const brightness = 8;
+      for (let i = 0; i < data.length; i += 4) {
+        let gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+        gray = contrast * (gray - 128) + 128 + brightness;
+        if (gray < 0) gray = 0;
+        if (gray > 255) gray = 255;
+        data[i] = data[i + 1] = data[i + 2] = gray;
+      }
+      ctx.putImageData(imgData, 0, 0);
+    }
+
     function captureAndPreprocessBase64() {
       const canvas = el('processingCanvas');
       const ctx = canvas.getContext('2d');
@@ -876,20 +892,7 @@
         throw new Error('Vui lòng bật Camera hoặc chọn ảnh bài làm trước khi bấm Quét.');
       }
 
-      if (el('preprocessToggle').checked) {
-        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        const data = imgData.data;
-        const contrast = 1.38;
-        const brightness = 8;
-        for (let i = 0; i < data.length; i += 4) {
-          let gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-          gray = contrast * (gray - 128) + 128 + brightness;
-          if (gray < 0) gray = 0;
-          if (gray > 255) gray = 255;
-          data[i] = data[i + 1] = data[i + 2] = gray;
-        }
-        ctx.putImageData(imgData, 0, 0);
-      }
+      applyPreprocessIfEnabled(ctx, canvas.width, canvas.height);
       return canvas.toDataURL('image/jpeg', 0.85).split(',')[1];
     }
 
@@ -1256,6 +1259,7 @@ Quy tắc bắt buộc:
           canvas.width = Math.round(img.naturalWidth * scale);
           canvas.height = Math.round(img.naturalHeight * scale);
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          applyPreprocessIfEnabled(ctx, canvas.width, canvas.height);
           const base64Image = canvas.toDataURL('image/jpeg', 0.85).split(',')[1];
           const qCount = getQuestionCount();
 
