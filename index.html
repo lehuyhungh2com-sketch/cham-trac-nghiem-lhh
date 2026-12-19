@@ -1257,8 +1257,17 @@ Quy tắc bắt buộc:
             base64Image,
             (msg) => updateAnswerKeyStatus('loading', msg)
           );
-          const parsed = JSON.parse(rawText.replace(/```json/gi, '').replace(/```/g, '').trim());
-          const cleanedKey = sanitizeAnswerKey(parsed.key || '');
+          const cleanedRaw = rawText.replace(/```json/gi, '').replace(/```/g, '').trim();
+          let rawKey = '';
+          try {
+            const parsed = JSON.parse(cleanedRaw);
+            rawKey = parsed.key || '';
+          } catch (_) {
+            // Dự phòng: tự động bóc tách chuỗi đáp án nếu JSON bị lỗi cú pháp
+            const keyMatch = cleanedRaw.match(/"key"\s*:\s*"([^"]+)"/i);
+            rawKey = keyMatch ? keyMatch[1] : cleanedRaw;
+          }
+          const cleanedKey = sanitizeAnswerKey(rawKey);
           if (!cleanedKey) throw new Error('Không đọc được chuỗi đáp án A/B/C/D.');
 
           el('answerKeyInput').value = cleanedKey;
