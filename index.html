@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -740,7 +741,6 @@
 
             lastError = new Error(`Lỗi ${response.status} (Key ${kIdx + 1}, ${model})${detailMsg ? ': ' + detailMsg : ''}`);
 
-            // Nếu gặp lỗi hết hạn mức (429), từ chối (403), quá tải (503) hoặc không tìm thấy model (404) thì tự động thử tiếp
             if ([429, 403, 503, 404].includes(response.status)) {
               continue;
             }
@@ -1261,19 +1261,50 @@ Quy tắc bắt buộc:
           const qCount = getQuestionCount();
 
           const { rawText } = await callGeminiWithFallback(
-            `Hãy đọc tờ ĐÁP ÁN GỐC gồm đúng ${qCount} câu trắc nghiệm (từ Câu 1 đến Câu ${qCount}) trong ảnh này. CHỈ trả về JSON hợp lệ: {"key":"BACCD..."} gồm đúng ${qCount} chữ cái in hoa A/B/C/D viết liền.`,
+            `Hãy đọc bảng ĐÁP ÁN GỐC gồm đúng ${qCount} câu trắc nghiệm (từ Câu 1 đến Câu ${qCount}) trong ảnh này. Bảng có thể chia thành nhiều hàng/cột (VD: hàng 1 gồm câu 1-14, hàng 2 gồm câu 15-28; hoặc lưới 4x7; hoặc danh sách dọc).
+CHÚ Ý: Chỉ đọc phần bảng đáp án trắc nghiệm (bỏ qua phần tự luận nếu có).
+CHỈ trả về đúng một chuỗi JSON hợp lệ theo định dạng mảng từng câu để tránh sai sót:
+{"answers":[{"q":1,"a":"D"},{"q":2,"a":"D"},...,{"q":${qCount},"a":"B"}]}
+Quy tắc:
+- "q": số thứ tự câu hỏi (1 đến ${qCount}).
+- "a": chữ cái đáp án in hoa (A, B, C hoặc D).`,
             base64Image,
             (msg) => updateAnswerKeyStatus('loading', msg)
           );
           const cleanedRaw = rawText.replace(/```json/gi, '').replace(/```/g, '').trim();
+          let keyArray = Array(qCount).fill('');
           let rawKey = '';
           try {
             const parsed = JSON.parse(cleanedRaw);
-            rawKey = parsed.key || '';
+            if (Array.isArray(parsed.answers)) {
+              parsed.answers.forEach(item => {
+                const qNum = parseInt(item.q, 10);
+                const ans = String(item.a || item.ans || '').toUpperCase().trim();
+                if (qNum >= 1 && qNum <= qCount && ['A', 'B', 'C', 'D'].includes(ans)) {
+                  keyArray[qNum - 1] = ans;
+                }
+              });
+              rawKey = keyArray.join('');
+            } else if (parsed.key) {
+              rawKey = parsed.key;
+            }
           } catch (_) {
-            // Dự phòng: tự động bóc tách chuỗi đáp án nếu JSON bị lỗi cú pháp
-            const keyMatch = cleanedRaw.match(/"key"\s*:\s*"([^"]+)"/i);
-            rawKey = keyMatch ? keyMatch[1] : cleanedRaw;
+            const pairRegex = /"q"\s*:\s*(\d+)\s*,\s*"a(?:ns)?"\s*:\s*"([ABCD])"/gi;
+            let match;
+            let foundPair = false;
+            while ((match = pairRegex.exec(cleanedRaw)) !== null) {
+              const qNum = parseInt(match[1], 10);
+              if (qNum >= 1 && qNum <= qCount) {
+                keyArray[qNum - 1] = match[2].toUpperCase();
+                foundPair = true;
+              }
+            }
+            if (foundPair) {
+              rawKey = keyArray.join('');
+            } else {
+              const keyMatch = cleanedRaw.match(/"key"\s*:\s*"([^"]+)"/i);
+              rawKey = keyMatch ? keyMatch[1] : cleanedRaw;
+            }
           }
           const cleanedKey = sanitizeAnswerKey(rawKey);
           if (!cleanedKey) throw new Error('Không đọc được chuỗi đáp án A/B/C/D.');
@@ -1354,3 +1385,4 @@ Quy tắc bắt buộc:
   </script>
 </body>
 </html>
+```
