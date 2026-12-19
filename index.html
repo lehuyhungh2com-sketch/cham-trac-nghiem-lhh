@@ -1,4 +1,79 @@
-<!-- ... existing code ... -->
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Chấm Thi Trắc Nghiệm AI — THCS Lê Hữu Lập</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS để xuất file Excel .xlsx -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- Font Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    @keyframes pulseWarning {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(234, 179, 8, 0.75);
+        border-color: #eab308;
+        background-color: #fef9c3;
+      }
+      50% {
+        box-shadow: 0 0 0 6px rgba(234, 179, 8, 0);
+        border-color: #ca8a04;
+        background-color: #fef08a;
+      }
+    }
+    .cell-warning {
+      animation: pulseWarning 1.5s infinite;
+      border-width: 2px !important;
+    }
+
+    @keyframes scanLine {
+      0% { top: 0%; opacity: 0.2; }
+      50% { top: 96%; opacity: 0.9; }
+      100% { top: 0%; opacity: 0.2; }
+    }
+    .scan-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, #22c55e, transparent);
+      box-shadow: 0 0 12px #22c55e;
+      animation: scanLine 2.4s ease-in-out infinite;
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background-color: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-gradient-to-r from-indigo-700 via-blue-700 to-sky-600 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-white/15 backdrop-blur flex items-center justify-center shrink-0 border border-white/25">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2m0 10v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M9 12l2 2 4-4"/>
+          </svg>
+        </div>
         <div>
           <h1 class="text-base sm:text-lg font-extrabold leading-tight tracking-tight">Chấm Thi Trắc Nghiệm AI</h1>
           <p id="headerSubtitle" class="text-xs text-blue-100 font-medium">THCS Lê Hữu Lập • Lưới 28 câu (0.25đ/câu)</p>
@@ -6,18 +81,67 @@
       </div>
 
       <div class="flex items-center gap-2">
-<!-- ... existing code ... -->
-          <!-- Chọn Model & Thông tin thang điểm -->
+        <span id="headerSavedBadge" class="hidden sm:inline-flex items-center gap-1.5 bg-white/15 px-3 py-1.5 rounded-full text-xs font-semibold border border-white/20">
+          Đã chấm: <strong id="headerCount" class="text-yellow-300">0</strong>
+        </span>
+        <button id="toggleSettingsBtn" type="button" class="px-3 py-1.5 rounded-xl bg-white text-indigo-700 font-semibold text-xs sm:text-sm shadow-sm hover:bg-blue-50 active:scale-95 transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+          </svg>
+          <span>Cài đặt</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Nội dung chính -->
+  <main class="max-w-6xl w-full mx-auto px-3 sm:px-4 py-4 space-y-4 flex-1">
+
+    <!-- Thông báo nổi (Toast) -->
+    <div id="toastContainer" class="fixed top-20 right-4 z-50 space-y-2 pointer-events-none max-w-xs w-full"></div>
+
+    <!-- 1. KHU VỰC THIẾT LẬP -->
+    <section id="settingsPanel" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden transition-all">
+      <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between cursor-pointer" id="settingsHeaderBar">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-400" id="configStatusDot"></span>
+          <h2 class="font-bold text-slate-800 text-sm sm:text-base">Thiết lập API, Đáp án gốc & Thông tin bài thi</h2>
+        </div>
+        <span id="settingsChevron" class="text-xs font-semibold text-indigo-600">Thu gọn ▲</span>
+      </div>
+
+      <div id="settingsBody" class="p-4 space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Gemini API Keys (hỗ trợ nhiều Key dự phòng) -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label for="apiKeyInput" class="block text-xs font-bold text-slate-700 uppercase tracking-wide">
+                Gemini API Keys (mỗi dòng 1 Key) <span class="text-red-500">*</span>
+              </label>
+              <span id="apiKeyCountBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0 Key</span>
+            </div>
+            <textarea id="apiKeyInput" rows="3" placeholder="Dán 1 hoặc nhiều API Key (AIzaSy...) vào đây&#10;Mỗi dòng 1 Key để tự động dự phòng khi hết hạn mức"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 resize-y"></textarea>
+            <p class="text-[11px] text-slate-500 leading-relaxed">
+              Tự động xoay vòng Key & Model dự phòng khi gặp lỗi 429/403/503.
+              <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="text-indigo-600 font-semibold underline hover:text-indigo-800">
+                Lấy Key miễn phí →
+              </a>
+            </p>
+          </div>
+
+          <!-- Chọn Model & Thang điểm -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="space-y-1.5">
-              <label for="modelSelect" class="block text-xs font-bold text-slate-700 uppercase tracking-wide">Model Gemini</label>
+              <label for="modelSelect" class="block text-xs font-bold text-slate-700 uppercase tracking-wide">Model ưu tiên</label>
               <select id="modelSelect" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                <option value="gemini-2.5-flash" selected>gemini-2.5-flash (Mặc định - Ổn định)</option>
-                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Nhanh - Key mới)</option>
+                <option value="gemini-2.5-flash" selected>gemini-2.5-flash (Ổn định)</option>
+                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Nhanh)</option>
                 <option value="gemini-2.0-flash">gemini-2.0-flash</option>
                 <option value="gemini-2.5-pro">gemini-2.5-pro (Đọc chữ khó)</option>
               </select>
-              <input type="text" id="customModelInput" placeholder="Hoặc tự gõ tên model khác (tùy chọn)"
+              <input type="text" id="customModelInput" placeholder="Hoặc tự gõ tên model khác"
                 class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
             </div>
             <div class="space-y-1.5">
@@ -42,7 +166,19 @@
         </div>
 
         <!-- Tên bài thi & Lớp -->
-<!-- ... existing code ... -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="space-y-1.5">
+            <label for="examNameInput" class="block text-xs font-bold text-slate-700 uppercase tracking-wide">Tên bài thi / Môn</label>
+            <input type="text" id="examNameInput" placeholder="VD: Kiểm tra giữa kỳ 1 - Toán 8"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <div class="space-y-1.5">
+            <label for="classNameInput" class="block text-xs font-bold text-slate-700 uppercase tracking-wide">Lớp</label>
+            <input type="text" id="classNameInput" placeholder="VD: 8A1"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+        </div>
+
         <!-- Đáp án gốc -->
         <div class="space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -54,12 +190,54 @@
             </span>
           </div>
 
-          <!-- 2 nút chụp & tải ảnh tờ đáp án gốc của giáo viên -->
-<!-- ... existing code ... -->
-          <input type="text" id="answerKeyInput" maxlength="120" placeholder="VD: BACCDABCDDCCC BADDAAACDACBBBB"
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <label for="answerKeyCameraInput" class="py-2 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98] transition">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+              </svg>
+              <span>Chụp ảnh đáp án gốc</span>
+              <input type="file" id="answerKeyCameraInput" accept="image/*" capture="environment" class="hidden">
+            </label>
+            <label for="answerKeyFileInput" class="py-2 px-3 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98] transition">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+              </svg>
+              <span>Tải ảnh đáp án gốc</span>
+              <input type="file" id="answerKeyFileInput" accept="image/*" class="hidden">
+            </label>
+          </div>
+
+          <div id="answerKeyStatusBar" class="hidden rounded-xl border p-2.5 text-xs font-semibold flex items-center gap-2 transition-all">
+            <div id="answerKeyStatusSpinner" class="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin shrink-0 hidden"></div>
+            <span id="answerKeyStatusIcon" class="leading-none shrink-0">ℹ️</span>
+            <span id="answerKeyStatusText" class="leading-snug flex-1"></span>
+          </div>
+
+          <input type="text" id="answerKeyInput" maxlength="120" placeholder="VD: BACCDABCDDCCCBADDAAACDACBBBB"
             class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono tracking-widest uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500">
+
           <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-<!-- ... existing code ... -->
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none bg-indigo-50 px-3 py-2 rounded-xl border border-indigo-100">
+              <input type="checkbox" id="preprocessToggle" checked class="w-4 h-4 accent-indigo-600 rounded">
+              <span class="text-xs font-semibold text-indigo-900">Tăng nét chữ mờ (Grayscale + tăng tương phản)</span>
+            </label>
+            <div class="flex items-center gap-2">
+              <button type="button" id="fillSampleKeyBtn" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+                Dùng đáp án mẫu
+              </button>
+              <button type="button" id="saveSettingsBtn" class="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm active:scale-95 transition">
+                Lưu thiết lập
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. KHU VỰC QUÉT BÀI & DUYỆT NHANH -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
       <!-- Cột trái: Camera / Tải ảnh -->
       <section class="lg:col-span-6 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
         <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
@@ -71,13 +249,21 @@
           </span>
         </div>
 
-        <!-- Khung hình Camera / Preview ảnh -->
-<!-- ... existing code ... -->
-          <!-- Khung viền hướng dẫn căn bảng khi mở camera -->
+        <div class="relative bg-slate-900 w-full aspect-[4/3] sm:aspect-[16/10] overflow-hidden flex items-center justify-center">
+          <video id="videoEl" autoplay playsinline muted class="w-full h-full object-cover hidden"></video>
+          <img id="previewImgEl" alt="Ảnh xem trước" class="w-full h-full object-contain hidden">
+
+          <div id="cameraPlaceholder" class="text-center px-6 space-y-2 text-slate-300">
+            <svg class="w-12 h-12 mx-auto text-slate-500" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+            </svg>
+            <p class="text-sm font-medium">Bấm <strong>Chụp bằng Camera điện thoại</strong> hoặc <strong>Chọn ảnh từ máy</strong></p>
+          </div>
+
           <div id="guideOverlay" class="pointer-events-none absolute inset-0 flex items-center justify-center p-4 sm:p-6 hidden">
             <div class="relative w-full max-w-[92%] aspect-[7/4] border-2 border-emerald-400 rounded-xl shadow-[0_0_0_9999px_rgba(15,23,42,0.45)] overflow-hidden">
               <div class="scan-line"></div>
-              <!-- 4 góc định vị -->
               <span class="absolute top-0 left-0 w-5 h-5 border-t-4 border-l-4 border-yellow-300 rounded-tl-lg"></span>
               <span class="absolute top-0 right-0 w-5 h-5 border-t-4 border-r-4 border-yellow-300 rounded-tr-lg"></span>
               <span class="absolute bottom-0 left-0 w-5 h-5 border-b-4 border-l-4 border-yellow-300 rounded-bl-lg"></span>
@@ -90,7 +276,6 @@
             </div>
           </div>
 
-          <!-- Loading Overlay khi gọi AI -->
           <div id="loadingOverlay" class="absolute inset-0 bg-slate-900/80 backdrop-blur-sm hidden flex-col items-center justify-center text-white gap-3 z-20 p-4 text-center">
             <div class="w-10 h-10 border-4 border-blue-400 border-t-transparent rounded-full animate-spin"></div>
             <div>
@@ -100,8 +285,52 @@
           </div>
         </div>
 
-        <!-- Nút điều khiển Camera & Chấm -->
-<!-- ... existing code ... -->
+        <div class="p-3 sm:p-4 space-y-2.5 bg-slate-50 border-t border-slate-200">
+          <label for="nativeCameraInput" class="w-full py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm flex items-center justify-center gap-2 cursor-pointer shadow-sm active:scale-[0.98] transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+            </svg>
+            <span>Chụp bằng Camera gốc điện thoại</span>
+            <input type="file" id="nativeCameraInput" accept="image/*" capture="environment" class="hidden">
+          </label>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" id="toggleCameraBtn" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-semibold text-sm flex items-center justify-center gap-2 active:scale-95 transition">
+              <span>Bật Camera trực tiếp</span>
+            </button>
+            <label for="fileInput" class="px-3 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer active:scale-95 transition">
+              <span>Chọn ảnh từ máy</span>
+              <input type="file" id="fileInput" accept="image/*" class="hidden">
+            </label>
+          </div>
+
+          <button type="button" id="scanNowBtn" class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-extrabold text-sm sm:text-base shadow-md active:scale-[0.98] transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
+            <span>Quét & Chấm ngay</span>
+          </button>
+
+          <div id="statusBar" class="hidden rounded-xl border p-3 text-xs sm:text-sm font-semibold flex items-center gap-2.5 transition-all">
+            <div id="statusSpinner" class="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin shrink-0 hidden"></div>
+            <span id="statusIcon" class="text-base leading-none shrink-0">ℹ️</span>
+            <span id="statusText" class="leading-snug flex-1">Sẵn sàng quét bài làm.</span>
+          </div>
+
+          <div id="errorBox" class="hidden rounded-xl bg-red-50 border border-red-200 p-3 text-xs text-red-700 leading-relaxed"></div>
+        </div>
+      </section>
+
+      <!-- Cột phải: Duyệt nhanh 2 giây -->
+      <section id="reviewSection" class="lg:col-span-6 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+        <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
+          <div>
+            <h2 class="font-bold text-slate-800 text-sm sm:text-base flex items-center gap-1.5">
+              <span>⚡</span> Duyệt nhanh 2 giây
+            </h2>
+            <p class="text-[11px] text-slate-500">Bấm vào ô bất kỳ để sửa đáp án</p>
+          </div>
           <div class="text-right">
             <div class="text-lg sm:text-xl font-extrabold text-indigo-700 leading-none">
               <span id="liveScoreEl">0.00</span><span class="text-xs font-semibold text-slate-400">/<span id="liveTotalScoreEl">7.00</span>đ</span>
@@ -113,8 +342,77 @@
           </div>
         </div>
 
-        <!-- Thanh Quét & Hiển thị Số báo danh (SBD) đặt ngay trên khu vực câu hỏi -->
-<!-- ... existing code ... -->
+        <div class="px-3 sm:px-4 py-2.5 bg-indigo-50/70 border-b border-indigo-100 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 flex-1 min-w-[200px]">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none bg-white px-2.5 py-1.5 rounded-xl border border-indigo-200 text-xs font-bold text-indigo-800 shrink-0 shadow-sm">
+              <input type="checkbox" id="scanSbdToggle" checked class="w-4 h-4 accent-indigo-600 rounded">
+              <span>Quét SBD</span>
+            </label>
+            <div class="flex items-center gap-1.5 flex-1">
+              <span class="text-xs font-extrabold text-indigo-900 shrink-0">SBD:</span>
+              <input type="text" id="sbdBadgeInput" placeholder="Chưa có"
+                class="w-full max-w-[110px] rounded-xl border border-indigo-300 bg-white px-2.5 py-1 text-sm font-extrabold text-indigo-700 text-center focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+          </div>
+          <button type="button" id="rescanSbdBtn" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1 shadow-sm active:scale-95 transition shrink-0">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+            </svg>
+            <span>Quét lại SBD</span>
+          </button>
+        </div>
+
+        <div class="px-4 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-semibold">
+          <span class="flex items-center gap-1.5 text-emerald-700"><span class="w-3 h-3 rounded bg-emerald-100 border border-emerald-500"></span> Đúng</span>
+          <span class="flex items-center gap-1.5 text-red-700"><span class="w-3 h-3 rounded bg-red-100 border border-red-500"></span> Sai</span>
+          <span class="flex items-center gap-1.5 text-amber-700"><span class="w-3 h-3 rounded bg-yellow-200 border-2 border-yellow-500"></span> Nghi ngờ / Mờ / Trống</span>
+        </div>
+
+        <div class="p-3 sm:p-4">
+          <div id="reviewGrid" class="grid grid-cols-7 gap-1.5 sm:gap-2"></div>
+        </div>
+
+        <div class="p-3 sm:p-4 bg-slate-50 border-t border-slate-200 space-y-2.5 mt-auto">
+          <input type="text" id="studentNameInput" placeholder="Họ tên / SBD học sinh (tùy chọn, VD: Nguyễn Văn An - 01)"
+            class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+          <button type="button" id="confirmSaveBtn" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm sm:text-base shadow-md active:scale-[0.98] transition flex items-center justify-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+            </svg>
+            <span>Xác nhận & Lưu vào bảng điểm</span>
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <!-- 3. BẢNG KẾT QUẢ ĐÃ CHẤM & XUẤT EXCEL -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="font-bold text-slate-800 text-sm sm:text-base">
+            📊 Bảng kết quả đã chấm (<span id="tableCountEl" class="text-indigo-700">0</span> bài)
+          </h2>
+          <p class="text-[11px] text-slate-500">Tự động lưu tạm trên trình duyệt, không mất khi tải lại trang</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="exportExcelBtn" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-sm active:scale-95 transition flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+            </svg>
+            <span>Xuất Excel (.xlsx)</span>
+          </button>
+          <button type="button" id="clearAllBtn" class="px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-semibold text-xs sm:text-sm transition">
+            Xóa hết
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto custom-scroll">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[720px]">
+          <thead>
+            <tr class="bg-slate-50 text-slate-600 border-b border-slate-200 uppercase text-[11px] font-bold">
+              <th class="py-2.5 px-3 text-center w-12">STT</th>
+              <th class="py-2.5 px-3">Họ tên / SBD</th>
               <th class="py-2.5 px-3 text-center w-24">Đúng</th>
               <th class="py-2.5 px-3 text-center w-20">Điểm</th>
               <th class="py-2.5 px-3">Chi tiết đáp án</th>
@@ -122,7 +420,56 @@
               <th class="py-2.5 px-3 text-center w-16">Xóa</th>
             </tr>
           </thead>
-<!-- ... existing code ... -->
+          <tbody id="resultsTableBody" class="divide-y divide-slate-100">
+            <tr>
+              <td colspan="7" class="py-8 text-center text-slate-400 text-sm">
+                Chưa có bài nào được lưu. Hãy quét bài làm đầu tiên!
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="text-center text-xs text-slate-400 py-4 px-4">
+    Ứng dụng Chấm Thi Trắc Nghiệm AI — THCS Lê Hữu Lập • Chạy cục bộ trên trình duyệt, không thu thập dữ liệu học sinh.
+  </footer>
+
+  <!-- Modal sửa nhanh 1 câu hỏi -->
+  <div id="editCellModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-xs w-full p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-slate-800 text-base">Sửa đáp án <span id="editCellTitle" class="text-indigo-700">Câu 1</span></h3>
+        <button type="button" id="closeEditModalBtn" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+      </div>
+      <p class="text-xs text-slate-500">Đáp án gốc: <strong id="editCellCorrectKey" class="text-emerald-700">-</strong></p>
+      <div class="grid grid-cols-5 gap-2">
+        <button type="button" data-choice="A" class="edit-choice-btn py-3 rounded-xl font-extrabold text-sm border border-slate-300 hover:bg-indigo-50 hover:border-indigo-500">A</button>
+        <button type="button" data-choice="B" class="edit-choice-btn py-3 rounded-xl font-extrabold text-sm border border-slate-300 hover:bg-indigo-50 hover:border-indigo-500">B</button>
+        <button type="button" data-choice="C" class="edit-choice-btn py-3 rounded-xl font-extrabold text-sm border border-slate-300 hover:bg-indigo-50 hover:border-indigo-500">C</button>
+        <button type="button" data-choice="D" class="edit-choice-btn py-3 rounded-xl font-extrabold text-sm border border-slate-300 hover:bg-indigo-50 hover:border-indigo-500">D</button>
+        <button type="button" data-choice="" class="edit-choice-btn py-3 rounded-xl font-bold text-xs border border-slate-300 text-slate-500 hover:bg-red-50 hover:text-red-600">Trống</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal xác nhận xóa -->
+  <div id="confirmModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-sm w-full p-5 space-y-4">
+      <h3 class="font-bold text-slate-800 text-base">Xác nhận xóa</h3>
+      <p id="confirmModalText" class="text-sm text-slate-600">Bạn có chắc chắn muốn thực hiện thao tác này?</p>
+      <div class="flex justify-end gap-2">
+        <button type="button" id="confirmCancelBtn" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-100">Hủy</button>
+        <button type="button" id="confirmOkBtn" class="px-4 py-2 rounded-xl bg-red-600 text-white text-sm font-bold hover:bg-red-700">Đồng ý xóa</button>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="processingCanvas" class="hidden"></canvas>
+
+  <script>
     const STORAGE_KEYS = {
       API_KEY: 'lhl_gemini_api_key',
       MODEL: 'lhl_gemini_model',
@@ -137,31 +484,40 @@
       RESULTS: 'lhl_graded_results'
     };
 
-    // Lấy số câu trắc nghiệm hiện tại (mặc định 28)
+    const el = (id) => document.getElementById(id);
+
+    function getApiKeys() {
+      const raw = el('apiKeyInput').value || '';
+      return raw.split(/[\n,;]+/).map(k => k.trim()).filter(k => k.length > 0);
+    }
+
+    function getModelFallbackList() {
+      const primary = (el('customModelInput').value || '').trim() || el('modelSelect').value || 'gemini-2.5-flash';
+      const defaults = ['gemini-2.5-flash', 'gemini-3.5-flash-lite', 'gemini-2.0-flash'];
+      return [primary, ...defaults.filter(m => m !== primary)];
+    }
+
     function getQuestionCount() {
       const val = parseInt(el('questionCountInput')?.value, 10);
       if (Number.isNaN(val) || val < 1) return 28;
       return Math.min(120, val);
     }
 
-    // Lấy số điểm / 1 câu đúng (mặc định 0.25)
     function getScorePerQuestion() {
       const val = parseFloat(el('scorePerQuestionInput')?.value);
       if (Number.isNaN(val) || val <= 0) return 0.25;
       return val;
     }
 
-    // Trạng thái hiện tại của bài đang duyệt (mặc định 28 câu)
     let currentAnswers = Array.from({ length: 28 }, (_, i) => ({ q: i + 1, ans: '', sure: true }));
     let currentSbd = '';
     let currentDetectedName = '';
     let gradedResults = [];
     let cameraStream = null;
-    let selectedSource = 'none'; // 'camera' | 'image' | 'none'
+    let selectedSource = 'none';
     let editingQuestionIndex = null;
     let pendingConfirmAction = null;
 
-    // Đồng bộ độ dài mảng currentAnswers theo số câu hiện tại
     function syncCurrentAnswersLength(newCount) {
       if (currentAnswers.length === newCount) return;
       if (currentAnswers.length < newCount) {
@@ -173,27 +529,71 @@
       }
     }
 
-    // Tham chiếu DOM
-    const el = (id) => document.getElementById(id);
+    function playBeep(freq = 880, duration = 0.12) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + duration);
+      } catch (e) {}
+    }
 
-    /*************************************************************************
-     * 2. ÂM THANH BÍP NHẸ (WEB AUDIO API) & TOAST THÔNG BÁO
-     *************************************************************************/
-<!-- ... existing code ... -->
-    /*************************************************************************
-     * 3. QUẢN LÝ THIẾT LẬP & LOCALSTORAGE
-     *************************************************************************/
+    function showToast(message, type = 'success') {
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-red-600 text-white',
+        warning: 'bg-amber-500 text-slate-900',
+        info: 'bg-slate-800 text-white'
+      };
+      const div = document.createElement('div');
+      div.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-semibold transition-all duration-300 ${colors[type] || colors.info}`;
+      div.textContent = message;
+      el('toastContainer').appendChild(div);
+      setTimeout(() => {
+        div.style.opacity = '0';
+        div.style.transform = 'translateY(-8px)';
+        setTimeout(() => div.remove(), 300);
+      }, 2800);
+    }
+
+    function openConfirmModal(text, onConfirm) {
+      el('confirmModalText').textContent = text;
+      pendingConfirmAction = onConfirm;
+      el('confirmModal').classList.remove('hidden');
+      el('confirmModal').classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      pendingConfirmAction = null;
+      el('confirmModal').classList.add('hidden');
+      el('confirmModal').classList.remove('flex');
+    }
+
     function sanitizeAnswerKey(raw) {
       const maxQ = getQuestionCount();
       return (raw || '').toUpperCase().replace(/[^ABCD]/g, '').slice(0, maxQ);
     }
 
     function updateConfigStatusUI() {
+      const keys = getApiKeys();
       const qCount = getQuestionCount();
       const scorePerQ = getScorePerQuestion();
       const totalScore = qCount * scorePerQ;
-      const hasKey = el('apiKeyInput').value.trim().length > 0;
       const ansKey = sanitizeAnswerKey(el('answerKeyInput').value);
+
+      el('apiKeyCountBadge').textContent = `${keys.length} Key`;
+      el('apiKeyCountBadge').className = keys.length > 0
+        ? 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700'
+        : 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600';
 
       el('answerKeyInput').maxLength = qCount;
       el('answerKeyCountTitle').textContent = qCount;
@@ -205,18 +605,13 @@
 
       const countEl = el('answerKeyCounter');
       countEl.textContent = `${ansKey.length} / ${qCount} câu`;
-      if (ansKey.length === qCount) {
-        countEl.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
-      } else {
-        countEl.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800';
-      }
+      countEl.className = ansKey.length === qCount
+        ? 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700'
+        : 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800';
 
-      const dot = el('configStatusDot');
-      if (hasKey && ansKey.length === qCount) {
-        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
-      } else {
-        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
-      }
+      el('configStatusDot').className = (keys.length > 0 && ansKey.length === qCount)
+        ? 'w-2.5 h-2.5 rounded-full bg-emerald-500'
+        : 'w-2.5 h-2.5 rounded-full bg-amber-400';
 
       el('totalScoreLabel').textContent = totalScore.toFixed(2);
       el('perQuestionScoreLabel').textContent = scorePerQ;
@@ -225,8 +620,17 @@
       syncCurrentAnswersLength(qCount);
     }
 
-    function getActiveModel() {
-<!-- ... existing code ... -->
+    function syncStudentInfoField() {
+      const sbdVal = (el('sbdBadgeInput').value || '').trim();
+      currentSbd = sbdVal;
+      const parts = [];
+      if (sbdVal) parts.push(`SBD ${sbdVal}`);
+      if (currentDetectedName) parts.push(currentDetectedName);
+      if (parts.length > 0) {
+        el('studentNameInput').value = parts.join(' - ');
+      }
+    }
+
     function loadSettings() {
       try {
         el('apiKeyInput').value = localStorage.getItem(STORAGE_KEYS.API_KEY) || '';
@@ -243,9 +647,7 @@
         el('preprocessToggle').checked = savedPrep === null ? true : savedPrep === 'true';
 
         const savedResults = localStorage.getItem(STORAGE_KEYS.RESULTS);
-        if (savedResults) {
-          gradedResults = JSON.parse(savedResults) || [];
-        }
+        if (savedResults) gradedResults = JSON.parse(savedResults) || [];
       } catch (e) {
         console.error('Lỗi đọc localStorage:', e);
       }
@@ -277,24 +679,219 @@
       }
       updateConfigStatusUI();
       renderReviewGrid();
-      if (showNotice) showToast(`Đã lưu thiết lập (${qCount} câu • ${scorePerQ}đ/câu)!`, 'success');
+      if (showNotice) showToast(`Đã lưu thiết lập (${getApiKeys().length} Key • ${qCount} câu • ${scorePerQ}đ/câu)!`, 'success');
     }
 
-    /*************************************************************************
-     * 4. CAMERA TRỰC TIẾP & CHỌN ẢNH TỪ MÁY
-     *************************************************************************/
-<!-- ... existing code ... -->
-    /*************************************************************************
-     * 6. GỌI GEMINI API NHẬN DIỆN N CÂU + SBD (1 LƯỢT GỌI DUY NHẤT)
-     *************************************************************************/
+    // Gọi Gemini API với cơ chế tự động xoay vòng Key & Model dự phòng
+    async function callGeminiWithFallback(prompt, base64Image, onProgress) {
+      const keys = getApiKeys();
+      const models = getModelFallbackList();
+      if (keys.length === 0) {
+        throw new Error('Bạn chưa nhập Gemini API Key! Hãy mở mục Cài đặt và dán ít nhất 1 Key.');
+      }
+
+      let lastError = null;
+      for (let kIdx = 0; kIdx < keys.length; kIdx++) {
+        const apiKey = keys[kIdx];
+        for (let mIdx = 0; mIdx < models.length; mIdx++) {
+          const model = models[mIdx];
+          if (onProgress) {
+            onProgress(`Đang gọi ${model} (Key ${kIdx + 1}/${keys.length})...`);
+          }
+          try {
+            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+            const response = await fetch(endpoint, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{
+                  parts: [
+                    { text: prompt },
+                    { inline_data: { mime_type: 'image/jpeg', data: base64Image } }
+                  ]
+                }],
+                generationConfig: {
+                  temperature: 0.1,
+                  responseMimeType: 'application/json'
+                }
+              })
+            });
+
+            if (response.ok) {
+              const data = await response.json();
+              const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+              if (!rawText) throw new Error('AI không trả về dữ liệu.');
+              return { rawText, model, keyIndex: kIdx + 1 };
+            }
+
+            let detailMsg = '';
+            try {
+              const errJson = await response.json();
+              detailMsg = errJson?.error?.message || '';
+            } catch (_) {}
+
+            lastError = new Error(`Lỗi ${response.status} (Key ${kIdx + 1}, ${model})${detailMsg ? ': ' + detailMsg : ''}`);
+
+            // Nếu gặp lỗi hết hạn mức (429), từ chối (403), quá tải (503) hoặc không tìm thấy model (404) thì tự động thử tiếp
+            if ([429, 403, 503, 404].includes(response.status)) {
+              continue;
+            }
+            throw lastError;
+          } catch (err) {
+            lastError = err;
+          }
+        }
+      }
+      throw lastError || new Error('Tất cả API Key & Model dự phòng đều không phản hồi.');
+    }
+
+    async function stopCamera() {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(track => track.stop());
+        cameraStream = null;
+      }
+      el('videoEl').srcObject = null;
+      el('videoEl').classList.add('hidden');
+      el('guideOverlay').classList.add('hidden');
+      el('toggleCameraBtn').textContent = 'Bật Camera trực tiếp';
+      if (selectedSource === 'camera') {
+        selectedSource = 'none';
+        el('cameraPlaceholder').classList.remove('hidden');
+      }
+    }
+
+    async function toggleCamera() {
+      if (cameraStream) {
+        await stopCamera();
+        return;
+      }
+      hideError();
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showError('Trình duyệt không hỗ trợ Camera trực tiếp. Hãy bấm nút màu xanh "Chụp bằng Camera gốc điện thoại" ở trên!');
+        return;
+      }
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+          audio: false
+        });
+        el('videoEl').srcObject = cameraStream;
+        el('videoEl').classList.remove('hidden');
+        el('previewImgEl').classList.add('hidden');
+        el('cameraPlaceholder').classList.add('hidden');
+        el('guideOverlay').classList.remove('hidden');
+        el('toggleCameraBtn').textContent = 'Tắt Camera';
+        selectedSource = 'camera';
+      } catch (err) {
+        showError('Không thể bật Camera trực tiếp. Hãy cấp quyền Camera hoặc bấm "Chụp bằng Camera gốc điện thoại".');
+      }
+    }
+
+    function handleFileSelect(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      hideError();
+      stopCamera();
+      updateStatusBar('loading', 'Đang nạp ảnh bài làm...');
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = el('previewImgEl');
+        img.onload = () => {
+          img.onload = null;
+          selectedSource = 'image';
+          scanAndGrade();
+        };
+        img.src = e.target.result;
+        img.classList.remove('hidden');
+        el('cameraPlaceholder').classList.add('hidden');
+      };
+      reader.onerror = () => updateStatusBar('error', 'Không thể đọc tệp ảnh vừa chọn.');
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    function updateStatusBar(type, message) {
+      const bar = el('statusBar');
+      const spinner = el('statusSpinner');
+      const icon = el('statusIcon');
+      const text = el('statusText');
+      bar.classList.remove('hidden', 'bg-blue-50', 'border-blue-200', 'text-blue-800', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-800', 'bg-amber-50', 'border-amber-200', 'text-amber-800', 'bg-red-50', 'border-red-200', 'text-red-800');
+      spinner.classList.add('hidden');
+      icon.classList.remove('hidden');
+      if (type === 'loading') {
+        bar.classList.add('bg-blue-50', 'border-blue-200', 'text-blue-800');
+        spinner.classList.remove('hidden');
+        icon.classList.add('hidden');
+      } else if (type === 'success') {
+        bar.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-800');
+        icon.textContent = '✅';
+      } else if (type === 'warning') {
+        bar.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-800');
+        icon.textContent = '⚠️';
+      } else if (type === 'error') {
+        bar.classList.add('bg-red-50', 'border-red-200', 'text-red-800');
+        icon.textContent = '❌';
+      }
+      text.textContent = message;
+    }
+
+    function showError(msg) {
+      el('errorBox').textContent = msg;
+      el('errorBox').classList.remove('hidden');
+    }
+
+    function hideError() {
+      el('errorBox').classList.add('hidden');
+    }
+
+    function captureAndPreprocessBase64() {
+      const canvas = el('processingCanvas');
+      const ctx = canvas.getContext('2d');
+      let srcW, srcH;
+      if (selectedSource === 'camera' && !el('videoEl').classList.contains('hidden')) {
+        const video = el('videoEl');
+        srcW = video.videoWidth;
+        srcH = video.videoHeight;
+        if (!srcW || !srcH) throw new Error('Camera chưa sẵn sàng, vui lòng thử lại.');
+        const scale = Math.min(1, 1280 / srcW);
+        canvas.width = Math.round(srcW * scale);
+        canvas.height = Math.round(srcH * scale);
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      } else if (selectedSource === 'image' && el('previewImgEl').src) {
+        const img = el('previewImgEl');
+        srcW = img.naturalWidth;
+        srcH = img.naturalHeight;
+        const scale = Math.min(1, 1280 / srcW);
+        canvas.width = Math.round(srcW * scale);
+        canvas.height = Math.round(srcH * scale);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      } else {
+        throw new Error('Vui lòng bật Camera hoặc chọn ảnh bài làm trước khi bấm Quét.');
+      }
+
+      if (el('preprocessToggle').checked) {
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const data = imgData.data;
+        const contrast = 1.38;
+        const brightness = 8;
+        for (let i = 0; i < data.length; i += 4) {
+          let gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+          gray = contrast * (gray - 128) + 128 + brightness;
+          if (gray < 0) gray = 0;
+          if (gray > 255) gray = 255;
+          data[i] = data[i + 1] = data[i + 2] = gray;
+        }
+        ctx.putImageData(imgData, 0, 0);
+      }
+      return canvas.toDataURL('image/jpeg', 0.85).split(',')[1];
+    }
+
     async function scanAndGrade() {
       hideError();
-      const apiKey = el('apiKeyInput').value.trim();
-      const model = getActiveModel();
-      const shouldScanSbd = el('scanSbdToggle').checked;
       const qCount = getQuestionCount();
+      const shouldScanSbd = el('scanSbdToggle').checked;
 
-      if (!apiKey) {
+      if (getApiKeys().length === 0) {
         const msg = 'Bạn chưa nhập Gemini API Key! Đã mở mục Cài đặt ở trên để bạn dán API Key.';
         updateStatusBar('warning', msg);
         showError(msg);
@@ -306,7 +903,6 @@
       }
 
       updateStatusBar('loading', 'Đang tiền xử lý tăng nét chữ mờ...');
-
       let base64Image;
       try {
         base64Image = captureAndPreprocessBase64();
@@ -316,9 +912,6 @@
         return;
       }
 
-      updateStatusBar('loading', shouldScanSbd
-        ? `Đang gửi ảnh lên ${model} đọc SBD & ${qCount} câu...`
-        : `Đang gửi ảnh lên ${model} đọc ${qCount} câu...`);
       el('loadingOverlay').classList.remove('hidden');
       el('loadingOverlay').classList.add('flex');
       el('scanNowBtn').disabled = true;
@@ -331,31 +924,27 @@
 
       const prompt = `Hãy đọc bảng đáp án trắc nghiệm viết tay gồm đúng ${qCount} câu (từ Câu 1 đến Câu ${qCount}, xếp theo hàng từ trái sang phải, trên xuống dưới hoặc theo thứ tự đánh số) trong ảnh này.${sbdInstruction}
 Mỗi ô học sinh điền một chữ cái A, B, C hoặc D (có thể viết hoa hoặc viết thường).
-CHỈ trả về đúng một chuỗi JSON hợp lệ (không thêm markdown \`\`\`json hay bất kỳ giải thích nào khác) theo cấu trúc sau:
-{"sbd":"107","name":"Thủy","answers":[{"q":1,"ans":"B","sure":true},{"q":2,"ans":"A","sure":true},...,{"q":${qCount},"ans":"B","sure":true}]}
-
+CHỈ trả về đúng một chuỗi JSON hợp lệ (không thêm markdown hay giải thích) theo cấu trúc sau:
+{"sbd":"107","name":"Thủy","answers":[{"q":1,"ans":"B","sure":true},...,{"q":${qCount},"ans":"B","sure":true}]}
 Quy tắc bắt buộc:
-- Phải có đủ ${qCount} phần tử từ q: 1 đến q: ${qCount} theo đúng thứ tự.
+- Phải có đủ ${qCount} phần tử từ q: 1 đến q: ${qCount}.
 - Trường "ans": chỉ nhận "A", "B", "C", "D" (in hoa) hoặc "" nếu ô bỏ trống.
-- Trường "sure": đặt false nếu chữ viết quá mờ, bị gạch xóa, viết đè, sửa lại, hoặc có nguy cơ nhầm lẫn giữa 2 ký tự (ví dụ D/O, B/8, C/G, A/D). Đặt true nếu chữ rõ ràng.`;
+- Trường "sure": false nếu chữ mờ, gạch xóa, viết đè, hoặc có nguy cơ nhầm lẫn; true nếu rõ ràng.`;
 
       try {
-<!-- ... existing code ... -->
+        const { rawText } = await callGeminiWithFallback(prompt, base64Image, (msg) => updateStatusBar('loading', msg));
+        const cleaned = rawText.replace(/```json/gi, '').replace(/```/g, '').trim();
+        const parsed = JSON.parse(cleaned);
         if (!Array.isArray(parsed.answers)) {
           throw new Error(`Dữ liệu trả về không đúng định dạng lưới ${qCount} câu.`);
         }
 
-        // Chuẩn hóa đủ qCount câu
         const mapByQ = new Map();
         parsed.answers.forEach(item => {
           const qNum = parseInt(item.q, 10);
           if (qNum >= 1 && qNum <= qCount) {
             const ans = String(item.ans || '').toUpperCase().trim();
-            mapByQ.set(qNum, {
-              q: qNum,
-              ans: ['A', 'B', 'C', 'D'].includes(ans) ? ans : '',
-              sure: Boolean(item.sure)
-            });
+            mapByQ.set(qNum, { q: qNum, ans: ['A', 'B', 'C', 'D'].includes(ans) ? ans : '', sure: Boolean(item.sure) });
           }
         });
 
@@ -364,7 +953,6 @@ Quy tắc bắt buộc:
           return mapByQ.get(qNum) || { q: qNum, ans: '', sure: false };
         });
 
-        // Cập nhật SBD và Tên học sinh từ cùng 1 lượt gọi API
         if (shouldScanSbd) {
           currentSbd = String(parsed.sbd || '').replace(/^SBD\s*[:\-]?\s*/i, '').trim();
           currentDetectedName = String(parsed.name || '').trim();
@@ -376,20 +964,62 @@ Quy tắc bắt buộc:
         const stats = calculateStats();
         const sbdInfoText = currentSbd ? ` • SBD: ${currentSbd}` : '';
         updateStatusBar('success', `✅ Đã chấm xong!${sbdInfoText} • Điểm: ${stats.score}/${stats.totalScore.toFixed(2)}đ (Đúng ${stats.correct}/${qCount} câu).`);
-
         playBeep(1046, 0.14);
-        const warningCount = currentAnswers.filter(x => !x.sure || !x.ans).length;
-        if (warningCount > 0) {
-          showToast(`Đã đọc xong! Có ${warningCount} ô màu vàng cần duyệt nhanh.`, 'warning');
-        } else {
-          showToast(`Đã đọc rõ cả ${qCount} câu! Hãy bấm Xác nhận & Lưu.`, 'success');
-        }
 
-        // Tự động cuộn mượt xuống bảng Duyệt nhanh 2 giây
-<!-- ... existing code ... -->
-    /*************************************************************************
-     * 7. RENDER LƯỚI "DUYỆT NHANH 2 GIÂY" & SỬA NHANH TỪNG Ô
-     *************************************************************************/
+        const warningCount = currentAnswers.filter(x => !x.sure || !x.ans).length;
+        showToast(warningCount > 0 ? `Đã đọc xong! Có ${warningCount} ô màu vàng cần duyệt nhanh.` : `Đã đọc rõ cả ${qCount} câu! Hãy bấm Xác nhận & Lưu.`, warningCount > 0 ? 'warning' : 'success');
+
+        setTimeout(() => el('reviewSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 250);
+      } catch (err) {
+        console.error(err);
+        const errMsg = err.message || 'Có lỗi xảy ra khi gọi AI.';
+        updateStatusBar('error', errMsg);
+        showError(errMsg);
+      } finally {
+        el('loadingOverlay').classList.add('hidden');
+        el('loadingOverlay').classList.remove('flex');
+        el('scanNowBtn').disabled = false;
+      }
+    }
+
+    async function rescanSbdOnly() {
+      hideError();
+      if (getApiKeys().length === 0) {
+        showToast('Vui lòng nhập Gemini API Key trong Cài đặt trước!', 'warning');
+        return;
+      }
+      let base64Image;
+      try {
+        base64Image = captureAndPreprocessBase64();
+      } catch (err) {
+        showToast(err.message, 'error');
+        return;
+      }
+      const btn = el('rescanSbdBtn');
+      const oldHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.textContent = 'Đang đọc...';
+      try {
+        const { rawText } = await callGeminiWithFallback(
+          'Hãy đọc Số báo danh (SBD) và tên học sinh viết tay ở phía trên bảng trắc nghiệm trong ảnh này. CHỈ trả về đúng JSON: {"sbd":"107","name":"Thủy"}',
+          base64Image,
+          (msg) => updateStatusBar('loading', msg)
+        );
+        const parsed = JSON.parse(rawText.replace(/```json/gi, '').replace(/```/g, '').trim());
+        currentSbd = String(parsed.sbd || '').replace(/^SBD\s*[:\-]?\s*/i, '').trim();
+        currentDetectedName = String(parsed.name || '').trim();
+        el('sbdBadgeInput').value = currentSbd;
+        syncStudentInfoField();
+        playBeep(988, 0.1);
+        updateStatusBar('success', currentSbd ? `✅ Đã nhận diện SBD: ${currentSbd}${currentDetectedName ? ' (' + currentDetectedName + ')' : ''}` : 'Không tìm thấy SBD rõ ràng.');
+      } catch (err) {
+        updateStatusBar('error', err.message || 'Không thể quét lại SBD.');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = oldHtml;
+      }
+    }
+
     function calculateStats() {
       const qCount = getQuestionCount();
       const scorePerQ = getScorePerQuestion();
@@ -397,28 +1027,23 @@ Quy tắc bắt buộc:
       const keyStr = sanitizeAnswerKey(el('answerKeyInput').value);
       let correct = 0;
       let warnings = 0;
-
       currentAnswers.forEach((item, idx) => {
         const expected = keyStr[idx] || '';
         if (expected && item.ans === expected) correct++;
         if (!item.sure || !item.ans) warnings++;
       });
-
-      const score = (correct * scorePerQ).toFixed(2);
-      return { correct, warnings, score, totalScore, keyStr, qCount };
+      return { correct, warnings, score: (correct * scorePerQ).toFixed(2), totalScore, keyStr, qCount };
     }
 
     function renderReviewGrid() {
       const grid = el('reviewGrid');
       const { correct, warnings, score, totalScore, keyStr, qCount } = calculateStats();
-
       el('liveCorrectCountEl').textContent = correct;
       el('liveQuestionCountEl').textContent = qCount;
       el('liveWarningCountEl').textContent = warnings;
       el('liveScoreEl').textContent = score;
       el('liveTotalScoreEl').textContent = totalScore.toFixed(2);
 
-      // Tự động điều chỉnh số cột hợp lý cho số câu khác nhau
       let colsClass = 'grid-cols-7';
       if (qCount <= 5) colsClass = 'grid-cols-5';
       else if (qCount <= 12) colsClass = 'grid-cols-4 sm:grid-cols-6';
@@ -427,10 +1052,39 @@ Quy tắc bắt buộc:
       grid.className = `grid ${colsClass} gap-1.5 sm:gap-2`;
 
       grid.innerHTML = '';
-<!-- ... existing code ... -->
-    /*************************************************************************
-     * 8. LƯU BẢNG ĐIỂM & XUẤT EXCEL (.XLSX)
-     *************************************************************************/
+      currentAnswers.forEach((item, idx) => {
+        const expected = keyStr[idx] || '';
+        const isCorrect = expected && item.ans === expected;
+        const isWarning = !item.sure || !item.ans;
+        let cls = 'bg-slate-50 border-slate-200 text-slate-700';
+        if (isWarning) cls = 'cell-warning text-amber-950';
+        else if (expected) cls = isCorrect ? 'bg-emerald-50 border-emerald-500 text-emerald-900' : 'bg-red-50 border-red-400 text-red-900';
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `rounded-xl border p-1 sm:p-1.5 flex flex-col items-center justify-center min-h-[58px] sm:min-h-[64px] transition active:scale-95 ${cls}`;
+        btn.innerHTML = `
+          <span class="text-[10px] font-semibold opacity-70 leading-none">C${item.q}</span>
+          <span class="text-base sm:text-lg font-extrabold leading-tight mt-0.5">${item.ans || '—'}</span>
+          ${(!isCorrect && expected) ? `<span class="text-[9px] font-bold text-emerald-700 leading-none">ĐA:${expected}</span>` : `<span class="text-[9px] leading-none">&nbsp;</span>`}
+        `;
+        btn.addEventListener('click', () => {
+          editingQuestionIndex = idx;
+          el('editCellTitle').textContent = `Câu ${item.q}`;
+          el('editCellCorrectKey').textContent = keyStr[idx] || 'Chưa nhập';
+          el('editCellModal').classList.remove('hidden');
+          el('editCellModal').classList.add('flex');
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    function closeEditCellModal() {
+      editingQuestionIndex = null;
+      el('editCellModal').classList.add('hidden');
+      el('editCellModal').classList.remove('flex');
+    }
+
     function saveCurrentToResults() {
       const qCount = getQuestionCount();
       const keyStr = sanitizeAnswerKey(el('answerKeyInput').value);
@@ -438,13 +1092,11 @@ Quy tắc bắt buộc:
         showToast(`Vui lòng nhập đủ ${qCount} đáp án gốc trong Cài đặt trước khi lưu!`, 'warning');
         return;
       }
-
       const { correct, score } = calculateStats();
       const sbdVal = (el('sbdBadgeInput').value || '').trim();
       const studentName = el('studentNameInput').value.trim() || (sbdVal ? `SBD ${sbdVal}` : `Học sinh #${gradedResults.length + 1}`);
       const detailString = currentAnswers.map(a => a.ans || '-').join('');
-      const now = new Date();
-      const timeStr = now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const timeStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
       gradedResults.unshift({
         id: Date.now(),
@@ -456,17 +1108,13 @@ Quy tắc bắt buộc:
         detail: detailString,
         time: timeStr
       });
-
       try {
         localStorage.setItem(STORAGE_KEYS.RESULTS, JSON.stringify(gradedResults));
-      } catch (e) {
-        console.error(e);
-      }
+      } catch (e) {}
 
       playBeep(880, 0.08);
       setTimeout(() => playBeep(1174, 0.1), 90);
       showToast(`Đã lưu: ${studentName} (${score} điểm)`, 'success');
-
       el('studentNameInput').value = '';
       el('sbdBadgeInput').value = '';
       currentSbd = '';
@@ -474,21 +1122,18 @@ Quy tắc bắt buộc:
       renderResultsTable();
     }
 
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+    }
+
     function renderResultsTable() {
       const tbody = el('resultsTableBody');
       el('tableCountEl').textContent = gradedResults.length;
       el('headerCount').textContent = gradedResults.length;
-
       if (gradedResults.length === 0) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="7" class="py-8 text-center text-slate-400 text-sm">
-              Chưa có bài nào được lưu. Hãy quét bài làm đầu tiên!
-            </td>
-          </tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400 text-sm">Chưa có bài nào được lưu. Hãy quét bài làm đầu tiên!</td></tr>`;
         return;
       }
-
       tbody.innerHTML = gradedResults.map((row, idx) => `
         <tr class="hover:bg-slate-50 transition">
           <td class="py-2.5 px-3 text-center font-semibold text-slate-500">${gradedResults.length - idx}</td>
@@ -498,13 +1143,31 @@ Quy tắc bắt buộc:
           <td class="py-2.5 px-3 font-mono text-[11px] tracking-wider text-slate-600">${row.detail}</td>
           <td class="py-2.5 px-3 text-slate-500 text-xs">${row.time}</td>
           <td class="py-2.5 px-3 text-center">
-            <button type="button" data-del-id="${row.id}" class="delete-row-btn text-red-500 hover:text-red-700 font-bold px-2 py-1 rounded hover:bg-red-50 transition" title="Xóa dòng này">
-              ✕
-            </button>
+            <button type="button" data-del-id="${row.id}" class="delete-row-btn text-red-500 hover:text-red-700 font-bold px-2 py-1 rounded hover:bg-red-50 transition">✕</button>
           </td>
         </tr>
       `).join('');
-<!-- ... existing code ... -->
+      document.querySelectorAll('.delete-row-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = Number(btn.getAttribute('data-del-id'));
+          gradedResults = gradedResults.filter(r => r.id !== id);
+          localStorage.setItem(STORAGE_KEYS.RESULTS, JSON.stringify(gradedResults));
+          renderResultsTable();
+        });
+      });
+    }
+
+    function exportToExcel() {
+      if (gradedResults.length === 0) {
+        showToast('Bảng điểm đang trống!', 'warning');
+        return;
+      }
+      if (typeof XLSX === 'undefined') {
+        showToast('Không tải được thư viện xuất Excel.', 'error');
+        return;
+      }
+      const examName = el('examNameInput').value.trim() || 'ChamThiTracNghiem';
+      const className = el('classNameInput').value.trim() || '';
       const rows = gradedResults.slice().reverse().map((r, i) => ({
         'STT': i + 1,
         'SBD': r.sbd || '',
@@ -515,33 +1178,102 @@ Quy tắc bắt buộc:
         'Chi tiết đáp án': r.detail,
         'Thời gian chấm': r.time
       }));
-
       const ws = XLSX.utils.json_to_sheet(rows);
-<!-- ... existing code ... -->
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'KetQua');
+      const safeFileName = `${examName}${className ? '_' + className : ''}.xlsx`.replace(/\s+/g, '_');
+      XLSX.writeFile(wb, safeFileName);
+      showToast(`Đã xuất file Excel: ${safeFileName}`, 'success');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadSettings();
+
+      const toggleSettings = () => {
+        const hidden = el('settingsBody').classList.toggle('hidden');
+        el('settingsChevron').textContent = hidden ? 'Mở rộng ▼' : 'Thu gọn ▲';
+      };
+      el('toggleSettingsBtn').addEventListener('click', toggleSettings);
+      el('settingsHeaderBar').addEventListener('click', toggleSettings);
+
+      function updateAnswerKeyStatus(type, message) {
+        const bar = el('answerKeyStatusBar');
+        const spinner = el('answerKeyStatusSpinner');
+        const icon = el('answerKeyStatusIcon');
+        bar.classList.remove('hidden', 'bg-blue-50', 'border-blue-200', 'text-blue-800', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-800', 'bg-amber-50', 'border-amber-200', 'text-amber-800', 'bg-red-50', 'border-red-200', 'text-red-800');
+        spinner.classList.add('hidden');
+        icon.classList.remove('hidden');
+        if (type === 'loading') {
+          bar.classList.add('bg-blue-50', 'border-blue-200', 'text-blue-800');
+          spinner.classList.remove('hidden');
+          icon.classList.add('hidden');
+        } else if (type === 'success') {
+          bar.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-800');
+          icon.textContent = '✅';
+        } else if (type === 'warning') {
+          bar.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-800');
+          icon.textContent = '⚠️';
+        } else if (type === 'error') {
+          bar.classList.add('bg-red-50', 'border-red-200', 'text-red-800');
+          icon.textContent = '❌';
+        }
+        el('answerKeyStatusText').textContent = message;
+      }
+
+      async function handleAnswerKeyImage(event) {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        event.target.value = '';
+        if (getApiKeys().length === 0) {
+          updateAnswerKeyStatus('warning', 'Vui lòng dán Gemini API Key ở phía trên trước!');
+          el('apiKeyInput').focus();
+          return;
+        }
+        updateAnswerKeyStatus('loading', 'Đang nạp & tăng nét ảnh đáp án gốc...');
+        try {
+          const dataUrl = await new Promise((res, rej) => {
+            const reader = new FileReader();
+            reader.onload = (e) => res(e.target.result);
+            reader.onerror = () => rej(new Error('Không đọc được tệp ảnh.'));
+            reader.readAsDataURL(file);
+          });
+          const img = await new Promise((res, rej) => {
+            const image = new Image();
+            image.onload = () => res(image);
+            image.onerror = () => rej(new Error('Tệp ảnh không hợp lệ.'));
+            image.src = dataUrl;
+          });
+          const canvas = el('processingCanvas');
+          const ctx = canvas.getContext('2d');
+          const scale = Math.min(1, 1280 / img.naturalWidth);
+          canvas.width = Math.round(img.naturalWidth * scale);
+          canvas.height = Math.round(img.naturalHeight * scale);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
           const base64Image = canvas.toDataURL('image/jpeg', 0.85).split(',')[1];
           const qCount = getQuestionCount();
-          updateAnswerKeyStatus('loading', `Đang gửi ảnh đáp án gốc lên ${model} để đọc ${qCount} câu...`);
 
-          const prompt = `Hãy đọc tờ ĐÁP ÁN GỐC gồm đúng ${qCount} câu trắc nghiệm (từ Câu 1 đến Câu ${qCount}) trong ảnh này. Đáp án có thể ở dạng bảng lưới hoặc dạng danh sách (Câu 1: A, Câu 2: B, ...).
-CHỈ trả về đúng một chuỗi JSON hợp lệ (không thêm markdown hay giải thích) theo mẫu:
-{"key":"BACCDABCDDCCC"}
-Quy tắc:
-- Trường "key" là chuỗi viết liền gồm ĐÚNG ${qCount} chữ cái in hoa (A, B, C hoặc D) theo đúng thứ tự từ Câu 1 đến Câu ${qCount}, KHÔNG có dấu cách.`;
+          const { rawText } = await callGeminiWithFallback(
+            `Hãy đọc tờ ĐÁP ÁN GỐC gồm đúng ${qCount} câu trắc nghiệm (từ Câu 1 đến Câu ${qCount}) trong ảnh này. CHỈ trả về JSON hợp lệ: {"key":"BACCD..."} gồm đúng ${qCount} chữ cái in hoa A/B/C/D viết liền.`,
+            base64Image,
+            (msg) => updateAnswerKeyStatus('loading', msg)
+          );
+          const parsed = JSON.parse(rawText.replace(/```json/gi, '').replace(/```/g, '').trim());
+          const cleanedKey = sanitizeAnswerKey(parsed.key || '');
+          if (!cleanedKey) throw new Error('Không đọc được chuỗi đáp án A/B/C/D.');
 
-          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-<!-- ... existing code ... -->
+          el('answerKeyInput').value = cleanedKey;
+          updateConfigStatusUI();
+          renderReviewGrid();
           playBeep(1046, 0.12);
-
-          if (cleanedKey.length === qCount) {
-            updateAnswerKeyStatus('success', `Đã đọc đủ ${qCount}/${qCount} đáp án gốc! Hãy kiểm tra lại rồi bấm "Lưu thiết lập".`);
-            showToast(`Đã tự động điền đủ ${qCount} đáp án gốc!`, 'success');
-          } else {
-            updateAnswerKeyStatus('warning', `Đã đọc được ${cleanedKey.length}/${qCount} câu. Vui lòng kiểm tra & bổ sung các câu còn thiếu trước khi lưu.`);
-            showToast(`Đọc được ${cleanedKey.length}/${qCount} câu.`, 'warning');
-          }
+          updateAnswerKeyStatus(cleanedKey.length === qCount ? 'success' : 'warning', `Đã đọc được ${cleanedKey.length}/${qCount} đáp án gốc!`);
         } catch (err) {
-<!-- ... existing code ... -->
-      // Cập nhật trực tiếp khi gõ đáp án gốc, số câu hoặc điểm mỗi câu
+          updateAnswerKeyStatus('error', err.message || 'Không thể đọc ảnh đáp án gốc.');
+        }
+      }
+
+      el('answerKeyCameraInput').addEventListener('change', handleAnswerKeyImage);
+      el('answerKeyFileInput').addEventListener('change', handleAnswerKeyImage);
+      el('apiKeyInput').addEventListener('input', updateConfigStatusUI);
       el('answerKeyInput').addEventListener('input', () => {
         el('answerKeyInput').value = sanitizeAnswerKey(el('answerKeyInput').value);
         updateConfigStatusUI();
@@ -555,8 +1287,6 @@ Quy tắc:
         updateConfigStatusUI();
         renderReviewGrid();
       });
-
-      // Dùng đáp án mẫu giống ảnh bài làm (28 câu)
       el('fillSampleKeyBtn').addEventListener('click', () => {
         const qCount = getQuestionCount();
         const sample = 'BACCDABCDDCCCBADDAAACDACBBBB';
@@ -565,6 +1295,45 @@ Quy tắc:
         renderReviewGrid();
         showToast(`Đã điền nhanh ${qCount} đáp án mẫu!`, 'info');
       });
-
       el('saveSettingsBtn').addEventListener('click', () => saveSettings(true));
-<!-- ... existing code ... -->
+      el('toggleCameraBtn').addEventListener('click', toggleCamera);
+      el('nativeCameraInput').addEventListener('change', handleFileSelect);
+      el('fileInput').addEventListener('change', handleFileSelect);
+      el('scanNowBtn').addEventListener('click', scanAndGrade);
+      el('scanSbdToggle').addEventListener('change', () => {
+        try { localStorage.setItem(STORAGE_KEYS.SCAN_SBD, el('scanSbdToggle').checked ? 'true' : 'false'); } catch (_) {}
+      });
+      el('sbdBadgeInput').addEventListener('input', syncStudentInfoField);
+      el('rescanSbdBtn').addEventListener('click', rescanSbdOnly);
+      el('confirmSaveBtn').addEventListener('click', saveCurrentToResults);
+      el('exportExcelBtn').addEventListener('click', exportToExcel);
+      el('clearAllBtn').addEventListener('click', () => {
+        if (gradedResults.length === 0) return;
+        openConfirmModal(`Bạn có chắc muốn xóa toàn bộ ${gradedResults.length} bài đã chấm?`, () => {
+          gradedResults = [];
+          localStorage.removeItem(STORAGE_KEYS.RESULTS);
+          renderResultsTable();
+          showToast('Đã xóa toàn bộ bảng điểm.', 'info');
+        });
+      });
+      el('closeEditModalBtn').addEventListener('click', closeEditCellModal);
+      document.querySelectorAll('.edit-choice-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (editingQuestionIndex !== null) {
+            const val = btn.getAttribute('data-choice');
+            currentAnswers[editingQuestionIndex].ans = val;
+            currentAnswers[editingQuestionIndex].sure = val !== '';
+            renderReviewGrid();
+          }
+          closeEditCellModal();
+        });
+      });
+      el('confirmCancelBtn').addEventListener('click', closeConfirmModal);
+      el('confirmOkBtn').addEventListener('click', () => {
+        if (typeof pendingConfirmAction === 'function') pendingConfirmAction();
+        closeConfirmModal();
+      });
+    });
+  </script>
+</body>
+</html>
