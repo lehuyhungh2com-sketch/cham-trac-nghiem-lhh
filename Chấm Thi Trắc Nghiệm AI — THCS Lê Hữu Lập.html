@@ -1,0 +1,570 @@
+<!-- ... existing code ... -->
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold leading-tight tracking-tight">Chấm Thi Trắc Nghiệm AI</h1>
+          <p id="headerSubtitle" class="text-xs text-blue-100 font-medium">THCS Lê Hữu Lập • Lưới 28 câu (0.25đ/câu)</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+<!-- ... existing code ... -->
+          <!-- Chọn Model & Thông tin thang điểm -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="space-y-1.5">
+              <label for="modelSelect" class="block text-xs font-bold text-slate-700 uppercase tracking-wide">Model Gemini</label>
+              <select id="modelSelect" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="gemini-2.5-flash" selected>gemini-2.5-flash (Mặc định - Ổn định)</option>
+                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Nhanh - Key mới)</option>
+                <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+                <option value="gemini-2.5-pro">gemini-2.5-pro (Đọc chữ khó)</option>
+              </select>
+              <input type="text" id="customModelInput" placeholder="Hoặc tự gõ tên model khác (tùy chọn)"
+                class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+            <div class="space-y-1.5">
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label for="questionCountInput" class="block text-[11px] font-bold text-slate-700 uppercase tracking-wide mb-1">Số câu</label>
+                  <input type="number" id="questionCountInput" min="1" max="120" step="1" value="28"
+                    class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                  <label for="scorePerQuestionInput" class="block text-[11px] font-bold text-slate-700 uppercase tracking-wide mb-1">Điểm / câu</label>
+                  <input type="number" id="scorePerQuestionInput" min="0.01" max="10" step="0.01" value="0.25"
+                    class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-emerald-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+              </div>
+              <p class="text-[11px] text-slate-500">
+                Tổng điểm tối đa: <span id="totalScoreLabel" class="font-bold text-indigo-700">7.00</span>đ
+                (<span id="perQuestionScoreLabel" class="font-semibold text-emerald-700">0.25</span>đ/câu)
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tên bài thi & Lớp -->
+<!-- ... existing code ... -->
+        <!-- Đáp án gốc -->
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label for="answerKeyInput" class="block text-xs font-bold text-slate-700 uppercase tracking-wide">
+              Đáp án gốc <span id="answerKeyCountTitle">28</span> câu (chuỗi viết liền A/B/C/D)
+            </label>
+            <span id="answerKeyCounter" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">
+              0 / 28 câu
+            </span>
+          </div>
+
+          <!-- 2 nút chụp & tải ảnh tờ đáp án gốc của giáo viên -->
+<!-- ... existing code ... -->
+          <input type="text" id="answerKeyInput" maxlength="120" placeholder="VD: BACCDABCDDCCC BADDAAACDACBBBB"
+            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono tracking-widest uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+<!-- ... existing code ... -->
+      <!-- Cột trái: Camera / Tải ảnh -->
+      <section class="lg:col-span-6 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+          <h2 class="font-bold text-slate-800 text-sm sm:text-base flex items-center gap-2">
+            <span>📷</span> Quét bài làm (<span id="scanSectionCountLabel">28</span> câu)
+          </h2>
+          <span class="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+            Xử lý trên RAM • Không lưu ảnh
+          </span>
+        </div>
+
+        <!-- Khung hình Camera / Preview ảnh -->
+<!-- ... existing code ... -->
+          <!-- Khung viền hướng dẫn căn bảng khi mở camera -->
+          <div id="guideOverlay" class="pointer-events-none absolute inset-0 flex items-center justify-center p-4 sm:p-6 hidden">
+            <div class="relative w-full max-w-[92%] aspect-[7/4] border-2 border-emerald-400 rounded-xl shadow-[0_0_0_9999px_rgba(15,23,42,0.45)] overflow-hidden">
+              <div class="scan-line"></div>
+              <!-- 4 góc định vị -->
+              <span class="absolute top-0 left-0 w-5 h-5 border-t-4 border-l-4 border-yellow-300 rounded-tl-lg"></span>
+              <span class="absolute top-0 right-0 w-5 h-5 border-t-4 border-r-4 border-yellow-300 rounded-tr-lg"></span>
+              <span class="absolute bottom-0 left-0 w-5 h-5 border-b-4 border-l-4 border-yellow-300 rounded-bl-lg"></span>
+              <span class="absolute bottom-0 right-0 w-5 h-5 border-b-4 border-r-4 border-yellow-300 rounded-br-lg"></span>
+              <div class="absolute bottom-1.5 inset-x-0 text-center">
+                <span class="text-[10px] sm:text-xs font-bold bg-slate-900/75 text-yellow-300 px-2.5 py-0.5 rounded-full">
+                  Căn gọn bảng <span id="guideCountLabel">28</span> câu vào khung
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Loading Overlay khi gọi AI -->
+          <div id="loadingOverlay" class="absolute inset-0 bg-slate-900/80 backdrop-blur-sm hidden flex-col items-center justify-center text-white gap-3 z-20 p-4 text-center">
+            <div class="w-10 h-10 border-4 border-blue-400 border-t-transparent rounded-full animate-spin"></div>
+            <div>
+              <p class="font-bold text-sm sm:text-base">AI đang đọc bảng <span id="loadingCountLabel">28</span> câu...</p>
+              <p class="text-xs text-slate-300 mt-0.5">Đang kiểm tra độ mờ và gạch xóa</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Nút điều khiển Camera & Chấm -->
+<!-- ... existing code ... -->
+          <div class="text-right">
+            <div class="text-lg sm:text-xl font-extrabold text-indigo-700 leading-none">
+              <span id="liveScoreEl">0.00</span><span class="text-xs font-semibold text-slate-400">/<span id="liveTotalScoreEl">7.00</span>đ</span>
+            </div>
+            <div class="text-[11px] font-semibold text-slate-600 mt-0.5">
+              Đúng: <span id="liveCorrectCountEl" class="text-emerald-600">0</span>/<span id="liveQuestionCountEl">28</span>
+              • Nghi ngờ: <span id="liveWarningCountEl" class="text-amber-600">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Thanh Quét & Hiển thị Số báo danh (SBD) đặt ngay trên khu vực câu hỏi -->
+<!-- ... existing code ... -->
+              <th class="py-2.5 px-3 text-center w-24">Đúng</th>
+              <th class="py-2.5 px-3 text-center w-20">Điểm</th>
+              <th class="py-2.5 px-3">Chi tiết đáp án</th>
+              <th class="py-2.5 px-3 w-28">Thời gian</th>
+              <th class="py-2.5 px-3 text-center w-16">Xóa</th>
+            </tr>
+          </thead>
+<!-- ... existing code ... -->
+    const STORAGE_KEYS = {
+      API_KEY: 'lhl_gemini_api_key',
+      MODEL: 'lhl_gemini_model',
+      CUSTOM_MODEL: 'lhl_gemini_custom_model',
+      SCAN_SBD: 'lhl_scan_sbd_enabled',
+      ANSWER_KEY: 'lhl_answer_key_28',
+      EXAM_NAME: 'lhl_exam_name',
+      CLASS_NAME: 'lhl_class_name',
+      QUESTION_COUNT: 'lhl_question_count',
+      SCORE_PER_Q: 'lhl_score_per_question',
+      PREPROCESS: 'lhl_preprocess_enabled',
+      RESULTS: 'lhl_graded_results'
+    };
+
+    // Lấy số câu trắc nghiệm hiện tại (mặc định 28)
+    function getQuestionCount() {
+      const val = parseInt(el('questionCountInput')?.value, 10);
+      if (Number.isNaN(val) || val < 1) return 28;
+      return Math.min(120, val);
+    }
+
+    // Lấy số điểm / 1 câu đúng (mặc định 0.25)
+    function getScorePerQuestion() {
+      const val = parseFloat(el('scorePerQuestionInput')?.value);
+      if (Number.isNaN(val) || val <= 0) return 0.25;
+      return val;
+    }
+
+    // Trạng thái hiện tại của bài đang duyệt (mặc định 28 câu)
+    let currentAnswers = Array.from({ length: 28 }, (_, i) => ({ q: i + 1, ans: '', sure: true }));
+    let currentSbd = '';
+    let currentDetectedName = '';
+    let gradedResults = [];
+    let cameraStream = null;
+    let selectedSource = 'none'; // 'camera' | 'image' | 'none'
+    let editingQuestionIndex = null;
+    let pendingConfirmAction = null;
+
+    // Đồng bộ độ dài mảng currentAnswers theo số câu hiện tại
+    function syncCurrentAnswersLength(newCount) {
+      if (currentAnswers.length === newCount) return;
+      if (currentAnswers.length < newCount) {
+        for (let i = currentAnswers.length; i < newCount; i++) {
+          currentAnswers.push({ q: i + 1, ans: '', sure: true });
+        }
+      } else {
+        currentAnswers = currentAnswers.slice(0, newCount);
+      }
+    }
+
+    // Tham chiếu DOM
+    const el = (id) => document.getElementById(id);
+
+    /*************************************************************************
+     * 2. ÂM THANH BÍP NHẸ (WEB AUDIO API) & TOAST THÔNG BÁO
+     *************************************************************************/
+<!-- ... existing code ... -->
+    /*************************************************************************
+     * 3. QUẢN LÝ THIẾT LẬP & LOCALSTORAGE
+     *************************************************************************/
+    function sanitizeAnswerKey(raw) {
+      const maxQ = getQuestionCount();
+      return (raw || '').toUpperCase().replace(/[^ABCD]/g, '').slice(0, maxQ);
+    }
+
+    function updateConfigStatusUI() {
+      const qCount = getQuestionCount();
+      const scorePerQ = getScorePerQuestion();
+      const totalScore = qCount * scorePerQ;
+      const hasKey = el('apiKeyInput').value.trim().length > 0;
+      const ansKey = sanitizeAnswerKey(el('answerKeyInput').value);
+
+      el('answerKeyInput').maxLength = qCount;
+      el('answerKeyCountTitle').textContent = qCount;
+      el('scanSectionCountLabel').textContent = qCount;
+      el('guideCountLabel').textContent = qCount;
+      el('loadingCountLabel').textContent = qCount;
+      el('liveQuestionCountEl').textContent = qCount;
+      el('headerSubtitle').textContent = `THCS Lê Hữu Lập • Lưới ${qCount} câu (${scorePerQ}đ/câu)`;
+
+      const countEl = el('answerKeyCounter');
+      countEl.textContent = `${ansKey.length} / ${qCount} câu`;
+      if (ansKey.length === qCount) {
+        countEl.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+      } else {
+        countEl.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800';
+      }
+
+      const dot = el('configStatusDot');
+      if (hasKey && ansKey.length === qCount) {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+      } else {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
+      }
+
+      el('totalScoreLabel').textContent = totalScore.toFixed(2);
+      el('perQuestionScoreLabel').textContent = scorePerQ;
+      el('liveTotalScoreEl').textContent = totalScore.toFixed(2);
+
+      syncCurrentAnswersLength(qCount);
+    }
+
+    function getActiveModel() {
+<!-- ... existing code ... -->
+    function loadSettings() {
+      try {
+        el('apiKeyInput').value = localStorage.getItem(STORAGE_KEYS.API_KEY) || '';
+        el('modelSelect').value = localStorage.getItem(STORAGE_KEYS.MODEL) || 'gemini-2.5-flash';
+        el('customModelInput').value = localStorage.getItem(STORAGE_KEYS.CUSTOM_MODEL) || '';
+        const savedScanSbd = localStorage.getItem(STORAGE_KEYS.SCAN_SBD);
+        el('scanSbdToggle').checked = savedScanSbd === null ? true : savedScanSbd === 'true';
+        el('questionCountInput').value = localStorage.getItem(STORAGE_KEYS.QUESTION_COUNT) || '28';
+        el('scorePerQuestionInput').value = localStorage.getItem(STORAGE_KEYS.SCORE_PER_Q) || '0.25';
+        el('answerKeyInput').value = localStorage.getItem(STORAGE_KEYS.ANSWER_KEY) || '';
+        el('examNameInput').value = localStorage.getItem(STORAGE_KEYS.EXAM_NAME) || '';
+        el('classNameInput').value = localStorage.getItem(STORAGE_KEYS.CLASS_NAME) || '';
+        const savedPrep = localStorage.getItem(STORAGE_KEYS.PREPROCESS);
+        el('preprocessToggle').checked = savedPrep === null ? true : savedPrep === 'true';
+
+        const savedResults = localStorage.getItem(STORAGE_KEYS.RESULTS);
+        if (savedResults) {
+          gradedResults = JSON.parse(savedResults) || [];
+        }
+      } catch (e) {
+        console.error('Lỗi đọc localStorage:', e);
+      }
+      updateConfigStatusUI();
+      renderResultsTable();
+      renderReviewGrid();
+    }
+
+    function saveSettings(showNotice = true) {
+      const qCount = getQuestionCount();
+      const scorePerQ = getScorePerQuestion();
+      el('questionCountInput').value = qCount;
+      el('scorePerQuestionInput').value = scorePerQ;
+      const cleanedKey = sanitizeAnswerKey(el('answerKeyInput').value);
+      el('answerKeyInput').value = cleanedKey;
+      try {
+        localStorage.setItem(STORAGE_KEYS.API_KEY, el('apiKeyInput').value.trim());
+        localStorage.setItem(STORAGE_KEYS.MODEL, el('modelSelect').value);
+        localStorage.setItem(STORAGE_KEYS.CUSTOM_MODEL, el('customModelInput').value.trim());
+        localStorage.setItem(STORAGE_KEYS.SCAN_SBD, el('scanSbdToggle').checked ? 'true' : 'false');
+        localStorage.setItem(STORAGE_KEYS.QUESTION_COUNT, String(qCount));
+        localStorage.setItem(STORAGE_KEYS.SCORE_PER_Q, String(scorePerQ));
+        localStorage.setItem(STORAGE_KEYS.ANSWER_KEY, cleanedKey);
+        localStorage.setItem(STORAGE_KEYS.EXAM_NAME, el('examNameInput').value.trim());
+        localStorage.setItem(STORAGE_KEYS.CLASS_NAME, el('classNameInput').value.trim());
+        localStorage.setItem(STORAGE_KEYS.PREPROCESS, el('preprocessToggle').checked ? 'true' : 'false');
+      } catch (e) {
+        console.error('Lỗi lưu localStorage:', e);
+      }
+      updateConfigStatusUI();
+      renderReviewGrid();
+      if (showNotice) showToast(`Đã lưu thiết lập (${qCount} câu • ${scorePerQ}đ/câu)!`, 'success');
+    }
+
+    /*************************************************************************
+     * 4. CAMERA TRỰC TIẾP & CHỌN ẢNH TỪ MÁY
+     *************************************************************************/
+<!-- ... existing code ... -->
+    /*************************************************************************
+     * 6. GỌI GEMINI API NHẬN DIỆN N CÂU + SBD (1 LƯỢT GỌI DUY NHẤT)
+     *************************************************************************/
+    async function scanAndGrade() {
+      hideError();
+      const apiKey = el('apiKeyInput').value.trim();
+      const model = getActiveModel();
+      const shouldScanSbd = el('scanSbdToggle').checked;
+      const qCount = getQuestionCount();
+
+      if (!apiKey) {
+        const msg = 'Bạn chưa nhập Gemini API Key! Đã mở mục Cài đặt ở trên để bạn dán API Key.';
+        updateStatusBar('warning', msg);
+        showError(msg);
+        el('settingsBody').classList.remove('hidden');
+        el('settingsChevron').textContent = 'Thu gọn ▲';
+        el('settingsPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        el('apiKeyInput').focus();
+        return;
+      }
+
+      updateStatusBar('loading', 'Đang tiền xử lý tăng nét chữ mờ...');
+
+      let base64Image;
+      try {
+        base64Image = captureAndPreprocessBase64();
+      } catch (err) {
+        updateStatusBar('error', err.message);
+        showError(err.message);
+        return;
+      }
+
+      updateStatusBar('loading', shouldScanSbd
+        ? `Đang gửi ảnh lên ${model} đọc SBD & ${qCount} câu...`
+        : `Đang gửi ảnh lên ${model} đọc ${qCount} câu...`);
+      el('loadingOverlay').classList.remove('hidden');
+      el('loadingOverlay').classList.add('flex');
+      el('scanNowBtn').disabled = true;
+
+      const sbdInstruction = shouldScanSbd
+        ? `\nĐồng thời đọc thông tin học sinh viết tay ở phía trên bảng trắc nghiệm (nếu có):
+- Trường "sbd": chỉ lấy phần số/mã Số báo danh (ví dụ viết "SBD: 107" thì trả về "107"). Nếu không thấy để "".
+- Trường "name": tên học sinh viết tay (ví dụ "Thủy"). Nếu không thấy để "".`
+        : `\nĐặt "sbd": "" và "name": "".`;
+
+      const prompt = `Hãy đọc bảng đáp án trắc nghiệm viết tay gồm đúng ${qCount} câu (từ Câu 1 đến Câu ${qCount}, xếp theo hàng từ trái sang phải, trên xuống dưới hoặc theo thứ tự đánh số) trong ảnh này.${sbdInstruction}
+Mỗi ô học sinh điền một chữ cái A, B, C hoặc D (có thể viết hoa hoặc viết thường).
+CHỈ trả về đúng một chuỗi JSON hợp lệ (không thêm markdown \`\`\`json hay bất kỳ giải thích nào khác) theo cấu trúc sau:
+{"sbd":"107","name":"Thủy","answers":[{"q":1,"ans":"B","sure":true},{"q":2,"ans":"A","sure":true},...,{"q":${qCount},"ans":"B","sure":true}]}
+
+Quy tắc bắt buộc:
+- Phải có đủ ${qCount} phần tử từ q: 1 đến q: ${qCount} theo đúng thứ tự.
+- Trường "ans": chỉ nhận "A", "B", "C", "D" (in hoa) hoặc "" nếu ô bỏ trống.
+- Trường "sure": đặt false nếu chữ viết quá mờ, bị gạch xóa, viết đè, sửa lại, hoặc có nguy cơ nhầm lẫn giữa 2 ký tự (ví dụ D/O, B/8, C/G, A/D). Đặt true nếu chữ rõ ràng.`;
+
+      try {
+<!-- ... existing code ... -->
+        if (!Array.isArray(parsed.answers)) {
+          throw new Error(`Dữ liệu trả về không đúng định dạng lưới ${qCount} câu.`);
+        }
+
+        // Chuẩn hóa đủ qCount câu
+        const mapByQ = new Map();
+        parsed.answers.forEach(item => {
+          const qNum = parseInt(item.q, 10);
+          if (qNum >= 1 && qNum <= qCount) {
+            const ans = String(item.ans || '').toUpperCase().trim();
+            mapByQ.set(qNum, {
+              q: qNum,
+              ans: ['A', 'B', 'C', 'D'].includes(ans) ? ans : '',
+              sure: Boolean(item.sure)
+            });
+          }
+        });
+
+        currentAnswers = Array.from({ length: qCount }, (_, i) => {
+          const qNum = i + 1;
+          return mapByQ.get(qNum) || { q: qNum, ans: '', sure: false };
+        });
+
+        // Cập nhật SBD và Tên học sinh từ cùng 1 lượt gọi API
+        if (shouldScanSbd) {
+          currentSbd = String(parsed.sbd || '').replace(/^SBD\s*[:\-]?\s*/i, '').trim();
+          currentDetectedName = String(parsed.name || '').trim();
+          el('sbdBadgeInput').value = currentSbd;
+          syncStudentInfoField();
+        }
+
+        renderReviewGrid();
+        const stats = calculateStats();
+        const sbdInfoText = currentSbd ? ` • SBD: ${currentSbd}` : '';
+        updateStatusBar('success', `✅ Đã chấm xong!${sbdInfoText} • Điểm: ${stats.score}/${stats.totalScore.toFixed(2)}đ (Đúng ${stats.correct}/${qCount} câu).`);
+
+        playBeep(1046, 0.14);
+        const warningCount = currentAnswers.filter(x => !x.sure || !x.ans).length;
+        if (warningCount > 0) {
+          showToast(`Đã đọc xong! Có ${warningCount} ô màu vàng cần duyệt nhanh.`, 'warning');
+        } else {
+          showToast(`Đã đọc rõ cả ${qCount} câu! Hãy bấm Xác nhận & Lưu.`, 'success');
+        }
+
+        // Tự động cuộn mượt xuống bảng Duyệt nhanh 2 giây
+<!-- ... existing code ... -->
+    /*************************************************************************
+     * 7. RENDER LƯỚI "DUYỆT NHANH 2 GIÂY" & SỬA NHANH TỪNG Ô
+     *************************************************************************/
+    function calculateStats() {
+      const qCount = getQuestionCount();
+      const scorePerQ = getScorePerQuestion();
+      const totalScore = qCount * scorePerQ;
+      const keyStr = sanitizeAnswerKey(el('answerKeyInput').value);
+      let correct = 0;
+      let warnings = 0;
+
+      currentAnswers.forEach((item, idx) => {
+        const expected = keyStr[idx] || '';
+        if (expected && item.ans === expected) correct++;
+        if (!item.sure || !item.ans) warnings++;
+      });
+
+      const score = (correct * scorePerQ).toFixed(2);
+      return { correct, warnings, score, totalScore, keyStr, qCount };
+    }
+
+    function renderReviewGrid() {
+      const grid = el('reviewGrid');
+      const { correct, warnings, score, totalScore, keyStr, qCount } = calculateStats();
+
+      el('liveCorrectCountEl').textContent = correct;
+      el('liveQuestionCountEl').textContent = qCount;
+      el('liveWarningCountEl').textContent = warnings;
+      el('liveScoreEl').textContent = score;
+      el('liveTotalScoreEl').textContent = totalScore.toFixed(2);
+
+      // Tự động điều chỉnh số cột hợp lý cho số câu khác nhau
+      let colsClass = 'grid-cols-7';
+      if (qCount <= 5) colsClass = 'grid-cols-5';
+      else if (qCount <= 12) colsClass = 'grid-cols-4 sm:grid-cols-6';
+      else if (qCount === 15 || qCount === 20 || qCount === 25) colsClass = 'grid-cols-5';
+      else if (qCount > 40) colsClass = 'grid-cols-7 sm:grid-cols-8';
+      grid.className = `grid ${colsClass} gap-1.5 sm:gap-2`;
+
+      grid.innerHTML = '';
+<!-- ... existing code ... -->
+    /*************************************************************************
+     * 8. LƯU BẢNG ĐIỂM & XUẤT EXCEL (.XLSX)
+     *************************************************************************/
+    function saveCurrentToResults() {
+      const qCount = getQuestionCount();
+      const keyStr = sanitizeAnswerKey(el('answerKeyInput').value);
+      if (keyStr.length !== qCount) {
+        showToast(`Vui lòng nhập đủ ${qCount} đáp án gốc trong Cài đặt trước khi lưu!`, 'warning');
+        return;
+      }
+
+      const { correct, score } = calculateStats();
+      const sbdVal = (el('sbdBadgeInput').value || '').trim();
+      const studentName = el('studentNameInput').value.trim() || (sbdVal ? `SBD ${sbdVal}` : `Học sinh #${gradedResults.length + 1}`);
+      const detailString = currentAnswers.map(a => a.ans || '-').join('');
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+      gradedResults.unshift({
+        id: Date.now(),
+        sbd: sbdVal,
+        studentName,
+        correct,
+        totalQuestions: qCount,
+        score: parseFloat(score),
+        detail: detailString,
+        time: timeStr
+      });
+
+      try {
+        localStorage.setItem(STORAGE_KEYS.RESULTS, JSON.stringify(gradedResults));
+      } catch (e) {
+        console.error(e);
+      }
+
+      playBeep(880, 0.08);
+      setTimeout(() => playBeep(1174, 0.1), 90);
+      showToast(`Đã lưu: ${studentName} (${score} điểm)`, 'success');
+
+      el('studentNameInput').value = '';
+      el('sbdBadgeInput').value = '';
+      currentSbd = '';
+      currentDetectedName = '';
+      renderResultsTable();
+    }
+
+    function renderResultsTable() {
+      const tbody = el('resultsTableBody');
+      el('tableCountEl').textContent = gradedResults.length;
+      el('headerCount').textContent = gradedResults.length;
+
+      if (gradedResults.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="py-8 text-center text-slate-400 text-sm">
+              Chưa có bài nào được lưu. Hãy quét bài làm đầu tiên!
+            </td>
+          </tr>`;
+        return;
+      }
+
+      tbody.innerHTML = gradedResults.map((row, idx) => `
+        <tr class="hover:bg-slate-50 transition">
+          <td class="py-2.5 px-3 text-center font-semibold text-slate-500">${gradedResults.length - idx}</td>
+          <td class="py-2.5 px-3 font-bold text-slate-800">${escapeHtml(row.studentName)}</td>
+          <td class="py-2.5 px-3 text-center font-semibold text-emerald-700">${row.correct}/${row.totalQuestions || 28}</td>
+          <td class="py-2.5 px-3 text-center font-extrabold text-indigo-700">${row.score.toFixed(2)}</td>
+          <td class="py-2.5 px-3 font-mono text-[11px] tracking-wider text-slate-600">${row.detail}</td>
+          <td class="py-2.5 px-3 text-slate-500 text-xs">${row.time}</td>
+          <td class="py-2.5 px-3 text-center">
+            <button type="button" data-del-id="${row.id}" class="delete-row-btn text-red-500 hover:text-red-700 font-bold px-2 py-1 rounded hover:bg-red-50 transition" title="Xóa dòng này">
+              ✕
+            </button>
+          </td>
+        </tr>
+      `).join('');
+<!-- ... existing code ... -->
+      const rows = gradedResults.slice().reverse().map((r, i) => ({
+        'STT': i + 1,
+        'SBD': r.sbd || '',
+        'Họ tên / SBD': r.studentName,
+        'Lớp': className,
+        'Số câu đúng': `${r.correct}/${r.totalQuestions || 28}`,
+        'Điểm': r.score,
+        'Chi tiết đáp án': r.detail,
+        'Thời gian chấm': r.time
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(rows);
+<!-- ... existing code ... -->
+          const base64Image = canvas.toDataURL('image/jpeg', 0.85).split(',')[1];
+          const qCount = getQuestionCount();
+          updateAnswerKeyStatus('loading', `Đang gửi ảnh đáp án gốc lên ${model} để đọc ${qCount} câu...`);
+
+          const prompt = `Hãy đọc tờ ĐÁP ÁN GỐC gồm đúng ${qCount} câu trắc nghiệm (từ Câu 1 đến Câu ${qCount}) trong ảnh này. Đáp án có thể ở dạng bảng lưới hoặc dạng danh sách (Câu 1: A, Câu 2: B, ...).
+CHỈ trả về đúng một chuỗi JSON hợp lệ (không thêm markdown hay giải thích) theo mẫu:
+{"key":"BACCDABCDDCCC"}
+Quy tắc:
+- Trường "key" là chuỗi viết liền gồm ĐÚNG ${qCount} chữ cái in hoa (A, B, C hoặc D) theo đúng thứ tự từ Câu 1 đến Câu ${qCount}, KHÔNG có dấu cách.`;
+
+          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+<!-- ... existing code ... -->
+          playBeep(1046, 0.12);
+
+          if (cleanedKey.length === qCount) {
+            updateAnswerKeyStatus('success', `Đã đọc đủ ${qCount}/${qCount} đáp án gốc! Hãy kiểm tra lại rồi bấm "Lưu thiết lập".`);
+            showToast(`Đã tự động điền đủ ${qCount} đáp án gốc!`, 'success');
+          } else {
+            updateAnswerKeyStatus('warning', `Đã đọc được ${cleanedKey.length}/${qCount} câu. Vui lòng kiểm tra & bổ sung các câu còn thiếu trước khi lưu.`);
+            showToast(`Đọc được ${cleanedKey.length}/${qCount} câu.`, 'warning');
+          }
+        } catch (err) {
+<!-- ... existing code ... -->
+      // Cập nhật trực tiếp khi gõ đáp án gốc, số câu hoặc điểm mỗi câu
+      el('answerKeyInput').addEventListener('input', () => {
+        el('answerKeyInput').value = sanitizeAnswerKey(el('answerKeyInput').value);
+        updateConfigStatusUI();
+        renderReviewGrid();
+      });
+      el('questionCountInput').addEventListener('input', () => {
+        updateConfigStatusUI();
+        renderReviewGrid();
+      });
+      el('scorePerQuestionInput').addEventListener('input', () => {
+        updateConfigStatusUI();
+        renderReviewGrid();
+      });
+
+      // Dùng đáp án mẫu giống ảnh bài làm (28 câu)
+      el('fillSampleKeyBtn').addEventListener('click', () => {
+        const qCount = getQuestionCount();
+        const sample = 'BACCDABCDDCCCBADDAAACDACBBBB';
+        el('answerKeyInput').value = sample.repeat(Math.ceil(qCount / sample.length)).slice(0, qCount);
+        updateConfigStatusUI();
+        renderReviewGrid();
+        showToast(`Đã điền nhanh ${qCount} đáp án mẫu!`, 'info');
+      });
+
+      el('saveSettingsBtn').addEventListener('click', () => saveSettings(true));
+<!-- ... existing code ... -->
