@@ -1286,10 +1286,11 @@ Quy tắc:
               });
               rawKey = keyArray.join('');
             } else if (parsed.key) {
-              rawKey = parsed.key;
+              rawKey = String(parsed.key);
             }
           } catch (_) {
-            const pairRegex = /"q"\s*:\s*(\d+)\s*,\s*"a(?:ns)?"\s*:\s*"([ABCD])"/gi;
+            // Bóc tách dự phòng từng cặp {"q": 1, "a": "D"} nếu JSON bị lệch cú pháp
+            const pairRegex = /"?q"?\s*:\s*(\d+)\s*[,;]\s*"?a(?:ns)?"?\s*:\s*"?([ABCD])"?/gi;
             let match;
             let foundPair = false;
             while ((match = pairRegex.exec(cleanedRaw)) !== null) {
@@ -1303,12 +1304,11 @@ Quy tắc:
               rawKey = keyArray.join('');
             } else {
               const keyMatch = cleanedRaw.match(/"key"\s*:\s*"([^"]+)"/i);
-              rawKey = keyMatch ? keyMatch[1] : cleanedRaw;
+              rawKey = keyMatch ? keyMatch[1] : '';
             }
           }
           const cleanedKey = sanitizeAnswerKey(rawKey);
-          if (!cleanedKey) throw new Error('Không đọc được chuỗi đáp án A/B/C/D.');
-
+          if (!cleanedKey) throw new Error('Không đọc được chuỗi đáp án A/B/C/D. Thầy/cô thử chụp lại hoặc bấm Quét lần nữa nhé.');
           el('answerKeyInput').value = cleanedKey;
           updateConfigStatusUI();
           renderReviewGrid();
