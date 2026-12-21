@@ -1296,8 +1296,22 @@ Quy tắc bắt buộc:
       }
       const { correct, score } = calculateStats();
       const sbdVal = (el('sbdBadgeInput').value || '').trim();
-      const studentName = el('studentNameInput').value.trim() || (sbdVal ? `SBD ${sbdVal}` : `Học sinh #${gradedResults.length + 1}`);
+      const rawNameInput = el('studentNameInput').value.trim();
+      // Tách riêng Họ tên (bỏ tiền tố "SBD xxx - " nếu người dùng để mặc định)
+      let cleanName = rawNameInput.replace(/^SBD\s+[^\-\s]+\s*[-–]?\s*/i, '').trim();
+      if (!cleanName && currentDetectedName) cleanName = currentDetectedName;
+      const studentName = cleanName || rawNameInput || (sbdVal ? `SBD ${sbdVal}` : `Học sinh #${gradedResults.length + 1}`);
       const detailString = currentAnswers.map(a => a.ans || '-').join('');
+      const correctList = [];
+      const wrongList = [];
+      currentAnswers.forEach((a, idx) => {
+        const expected = keyStr[idx] || '';
+        if (expected && a.ans === expected) {
+          correctList.push(a.q || (idx + 1));
+        } else {
+          wrongList.push(a.q || (idx + 1));
+        }
+      });
       const timeStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
       gradedResults.unshift({
@@ -1308,6 +1322,8 @@ Quy tắc bắt buộc:
         totalQuestions: qCount,
         score: parseFloat(score),
         detail: detailString,
+        correctList: correctList.join(', '),
+        wrongList: wrongList.join(', '),
         time: timeStr
       });
       try {
@@ -1372,16 +1388,37 @@ Quy tắc bắt buộc:
       }
       const examName = el('examNameInput').value.trim() || 'ChamThiTracNghiem';
       const className = el('classNameInput').value.trim() || '';
-      const rows = gradedResults.slice().reverse().map((r, i) => ({
-        'STT': i + 1,
-        'SBD': r.sbd || '',
-        'Họ tên / SBD': r.studentName,
-        'Lớp': className,
-        'Số câu đúng': `${r.correct}/${r.totalQuestions || 28}`,
-        'Điểm': r.score,
-        'Chi tiết đáp án': r.detail,
-        'Thời gian chấm': r.time
-      }));
+      const keyStr = sanitizeAnswerKey(el('answerKeyInput').value);
+      const rows = gradedResults.slice().reverse().map((r, i) => {
+        let cList = r.correctList;
+        let wList = r.wrongList;
+        // Tự động tính bổ sung cho các bài cũ lưu trước bản cập nhật
+        if ((cList === undefined || wList === undefined) && r.detail && keyStr) {
+          const cArr = [];
+          const wArr = [];
+          const totalQ = r.totalQuestions || r.detail.length;
+          for (let qIdx = 0; qIdx < totalQ; qIdx++) {
+            const stuAns = (r.detail[qIdx] || '').toUpperCase();
+            const expAns = (keyStr[qIdx] || '').toUpperCase();
+            if (expAns && stuAns === expAns) cArr.push(qIdx + 1);
+            else wArr.push(qIdx + 1);
+          }
+          cList = cArr.join(', ');
+          wList = wArr.join(', ');
+        }
+        return {
+          'STT': i + 1,
+          'SBD': r.sbd || '',
+          'Họ tên': r.studentName || '',
+          'Lớp': className,
+          'Số câu đúng': `${r.correct}/${r.totalQuestions || 28}`,
+          'Số điểm': r.score,
+          'Chi tiết bài làm': r.detail || '',
+          'Câu đúng': cList || '',
+          'Câu sai': wList || '',
+          'Thời gian chấm': r.time || ''
+        };
+      });
       const ws = XLSX.utils.json_to_sheet(rows);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'KetQua');
