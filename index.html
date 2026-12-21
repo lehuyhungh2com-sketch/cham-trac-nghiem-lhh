@@ -1015,27 +1015,22 @@ Trả về ĐÚNG JSON:
       if (!built) return;
       try {
         const wbArray = XLSX.write(built.wb, { bookType: 'xlsx', type: 'array' });
-        const blob = new Blob([wbArray], {
-          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-        });
-        const file = new File([blob], built.fileName, {
-          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        const file = new File([wbArray], built.fileName, {
+          type: 'application/octet-stream'
         });
 
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        if (navigator.share) {
           await navigator.share({
             title: built.fileName,
-            text: 'Bảng điểm chấm thi trắc nghiệm từ phần mềm Chấm Thi AI',
             files: [file]
           });
         } else {
           XLSX.writeFile(built.wb, built.fileName);
-          alert('Trình duyệt hiện tại không hỗ trợ chia sẻ trực tiếp, phần mềm đã tự tải file Excel về máy.');
         }
       } catch (err) {
         if (err && err.name !== 'AbortError') {
-          alert('Không thể mở menu chia sẻ, phần mềm sẽ chuyển sang tải file về máy.');
           XLSX.writeFile(built.wb, built.fileName);
+          alert('Trình duyệt hiện tại không cho phép chia sẻ trực tiếp file Excel, phần mềm đã tải file vào thư mục Tải xuống (Downloads).');
         }
       }
     }
