@@ -251,11 +251,11 @@
 
       <!-- Cột trái: Camera / Tải ảnh -->
       <section class="lg:col-span-6 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-        <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
-          <h2 class="font-bold text-slate-800 text-sm sm:text-base flex items-center gap-2">
-            <span>📷</span> Quét bài làm (<span id="scanSectionCountLabel">28</span> câu)
+        <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-bold text-slate-800 text-sm sm:text-base whitespace-nowrap">
+            📷 Quét bài làm (<span id="scanSectionCountLabel">28</span> câu)
           </h2>
-          <span class="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+          <span class="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200 whitespace-nowrap">
             Xử lý trên RAM • Không lưu ảnh
           </span>
         </div>
@@ -364,6 +364,17 @@
               <span>⚡</span> Duyệt nhanh 2 giây
             </h2>
             <p class="text-[11px] text-slate-500">Bấm vào ô bất kỳ để sửa đáp án</p>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-lg sm:text-xl font-extrabold text-indigo-700 leading-none">
+              <span id="liveScoreEl">0.00</span><span class="text-xs font-semibold text-slate-400">/<span id="liveTotalScoreEl">7.00</span>đ</span>
+            </div>
+            <div class="text-[11px] font-semibold text-slate-600 mt-0.5">
+              Đúng: <span id="liveCorrectCountEl" class="text-emerald-600">0</span>/<span id="liveQuestionCountEl">28</span>
+              • Nghi ngờ: <span id="liveWarningCountEl" class="text-amber-600">0</span>
+            </div>
+          </div>
+        </div>
         <!-- Thanh Quét & Hiển thị Số báo danh (SBD) / Số phách đặt ngay trên khu vực câu hỏi -->
         <div class="px-3 sm:px-4 py-2.5 bg-indigo-50/70 border-b border-indigo-100 space-y-2">
           <!-- Nút chuyển đổi 2 chế độ: Kiểm tra thường xuyên vs Định kỳ (Cắt phách) -->
