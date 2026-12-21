@@ -124,7 +124,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2">
             <h1 class="text-base sm:text-lg font-extrabold text-white truncate">Chấm Thi Trắc Nghiệm AI</h1>
-            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-amber-400 text-slate-900 shrink-0">v2.2</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-amber-400 text-slate-900 shrink-0">v2.3</span>
           </div>
           <p id="headerSubtitle" class="text-xs text-white/90 truncate">THCS Lê Hữu Lập • Lưới 28 câu (0.25đ/câu)</p>
         </div>
@@ -171,7 +171,7 @@
             </button>
           </div>
           <div id="keyCheckResults" class="hidden space-y-1.5 p-2.5 rounded-xl text-xs app-input"></div>
-          <p class="text-[11px] text-muted">Tự động xoay vòng Key & Model dự phòng khi gặp lỗi 429/403/503. Lưu cục bộ trên trình duyệt máy này.</p>
+          <p class="text-[11px] text-muted">Tự động xoay vòng Key & Model dự phòng khi gặp lỗi 404/429/403/503. Lưu cục bộ trên trình duyệt máy này.</p>
         </div>
 
         <!-- MODEL -->
@@ -179,8 +179,11 @@
           <label class="block text-xs font-bold uppercase tracking-wide text-muted mb-1.5">Model ưu tiên</label>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <select id="modelSelect" class="app-input px-3 py-2.5 text-sm">
-              <option value="gemini-2.5-flash">gemini-2.5-flash (Ổn định)</option>
-              <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Nhanh, Free tốt)</option>
+              <option value="gemini-3.6-flash">gemini-3.6-flash (Ổn định)</option>
+              <option value="gemini-3.8-flash">gemini-3.8-flash (Chính xác cao)</option>
+              <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite (Siêu nhẹ)</option>
+              <option value="gemini-2.5-flash">gemini-2.5-flash (Dự phòng Key cũ)</option>
             </select>
             <input id="customModelInput" type="text" placeholder="Hoặc tự gõ tên model khác" class="app-input px-3 py-2.5 text-sm">
           </div>
@@ -427,7 +430,7 @@
     <!-- FOOTER BẢN QUYỀN -->
     <footer class="text-center text-[11px] text-muted pt-2 pb-4 space-y-1">
       <p class="font-semibold">© 2026 Lê Huy Hùng — GV Trường THCS Lê Hữu Lập</p>
-      <p>Phiên bản v2.2 • Dữ liệu xử lý cục bộ trên trình duyệt, bảo mật thông tin học sinh.</p>
+      <p>Phiên bản v2.3 • Dữ liệu xử lý cục bộ trên trình duyệt, bảo mật thông tin học sinh.</p>
     </footer>
   </main>
 
@@ -462,7 +465,7 @@
 
     let config = {
       apiKeysRaw: '',
-      model: 'gemini-2.5-flash',
+      model: 'gemini-3.5-flash-lite',
       customModel: '',
       questionCount: 28,
       pointPerQuestion: 0.25,
@@ -544,11 +547,13 @@
         if (savedRes) results = JSON.parse(savedRes);
       } catch (e) {}
 
-      if (config.model === 'gemini-1.5-flash') config.model = 'gemini-2.5-flash';
+      if (!config.model || config.model === 'gemini-1.5-flash' || config.model === 'gemini-2.0-flash') {
+        config.model = 'gemini-3.5-flash-lite';
+      }
 
       applyTheme(config.theme || 'dark');
       $('apiKeyInput').value = config.apiKeysRaw || '';
-      $('modelSelect').value = config.model || 'gemini-2.5-flash';
+      $('modelSelect').value = config.model || 'gemini-3.5-flash-lite';
       $('customModelInput').value = config.customModel || '';
       $('questionCountInput').value = config.questionCount || 28;
       $('pointPerQuestionInput').value = config.pointPerQuestion || 0.25;
@@ -599,9 +604,15 @@
     }
 
     function getActiveModels() {
-      const preferred = (config.customModel || config.model || 'gemini-2.5-flash').trim();
-      const fallbacks = ['gemini-2.5-flash', 'gemini-2.0-flash'];
-      return [...new Set([preferred, ...fallbacks])].filter(m => m !== 'gemini-1.5-flash');
+      const preferred = ($('customModelInput').value.trim() || $('modelSelect').value || 'gemini-3.5-flash-lite').trim();
+      const fallbacks = [
+        'gemini-3.5-flash-lite',
+        'gemini-3.6-flash',
+        'gemini-3.8-flash',
+        'gemini-3.1-flash-lite',
+        'gemini-2.5-flash'
+      ];
+      return [...new Set([preferred, ...fallbacks])];
     }
 
     async function checkAllApiKeys() {
@@ -619,38 +630,55 @@
       badKeySet.clear();
       removeBtn.classList.add('hidden');
       box.classList.remove('hidden');
-      box.innerHTML = '<div class="text-blue-400">⏳ Đang kiểm tra từng API Key...</div>';
+      box.innerHTML = '<div class="text-blue-400">⏳ Đang kiểm tra từng API Key qua danh sách model...</div>';
       btn.disabled = true;
 
-      const model = getActiveModels()[0] || 'gemini-2.5-flash';
+      const modelsToTest = getActiveModels();
       const lines = [];
 
       for (let i = 0; i < keys.length; i++) {
         const key = keys[i];
         const tail = key.slice(-4);
-        try {
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
-          const res = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: 'hi' }] }],
-              generationConfig: { maxOutputTokens: 1 }
-            })
-          });
+        let workingModel = null;
+        let lastStatus = 0;
 
-          if (res.ok) {
-            lines.push(`<div class="flex items-center justify-between gap-2"><span>Key ${i + 1} (...${tail})</span><span class="text-emerald-400 font-bold">🟢 Hoạt động tốt (${model})</span></div>`);
-          } else if (res.status === 429) {
-            lines.push(`<div class="flex items-center justify-between gap-2"><span>Key ${i + 1} (...${tail})</span><span class="text-amber-400 font-bold">🟡 Tạm hết hạn mức (429)</span></div>`);
-          } else if ([400, 401, 403].includes(res.status)) {
-            badKeySet.add(key);
-            lines.push(`<div class="flex items-center justify-between gap-2"><span>Key ${i + 1} (...${tail})</span><span class="text-rose-400 font-bold">🔴 Không hợp lệ / Bị khóa (${res.status})</span></div>`);
-          } else {
-            lines.push(`<div class="flex items-center justify-between gap-2"><span>Key ${i + 1} (...${tail})</span><span class="text-orange-400 font-bold">🟠 Lỗi model/mạng (${res.status})</span></div>`);
+        for (const model of modelsToTest) {
+          try {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: 'hi' }] }],
+                generationConfig: { maxOutputTokens: 1 }
+              })
+            });
+            lastStatus = res.status;
+            if (res.ok) {
+              workingModel = model;
+              break;
+            }
+            if (res.status === 429) {
+              workingModel = 'RATE_LIMIT';
+              break;
+            }
+            if ([400, 401, 403].includes(res.status)) {
+              break;
+            }
+          } catch (err) {
+            lastStatus = -1;
           }
-        } catch (err) {
-          lines.push(`<div class="flex items-center justify-between gap-2"><span>Key ${i + 1} (...${tail})</span><span class="text-orange-400 font-bold">🟠 Lỗi kết nối mạng</span></div>`);
+        }
+
+        if (workingModel === 'RATE_LIMIT') {
+          lines.push(`<div class="flex items-center justify-between gap-2"><span>Key ${i + 1} (...${tail})</span><span class="text-amber-400 font-bold">🟡 Tạm hết hạn mức (429)</span></div>`);
+        } else if (workingModel) {
+          lines.push(`<div class="flex items-center justify-between gap-2"><span>Key ${i + 1} (...${tail})</span><span class="text-emerald-400 font-bold">🟢 Hoạt động tốt (${workingModel})</span></div>`);
+        } else if ([400, 401, 403].includes(lastStatus)) {
+          badKeySet.add(key);
+          lines.push(`<div class="flex items-center justify-between gap-2"><span>Key ${i + 1} (...${tail})</span><span class="text-rose-400 font-bold">🔴 Không hợp lệ (${lastStatus})</span></div>`);
+        } else {
+          lines.push(`<div class="flex items-center justify-between gap-2"><span>Key ${i + 1} (...${tail})</span><span class="text-orange-400 font-bold">🟠 Lỗi model/mạng (${lastStatus})</span></div>`);
         }
       }
 
