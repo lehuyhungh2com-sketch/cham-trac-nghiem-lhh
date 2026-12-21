@@ -1269,6 +1269,9 @@ Quy tắc bắt buộc:
         playBeep(988, 0.1);
         const label = currentScanMode === 'exam' ? 'Số phách' : 'SBD';
         updateStatusBar('success', currentSbd ? `✅ Đã nhận diện ${label}: ${currentSbd}${currentDetectedName ? ' (' + currentDetectedName + ')' : ''}` : `Không tìm thấy ${label} rõ ràng.`);
+      } catch (err) {
+        updateStatusBar('error', err.message || 'Không thể quét lại.');
+      } finally {
         btn.disabled = false;
         btn.innerHTML = oldHtml;
       }
