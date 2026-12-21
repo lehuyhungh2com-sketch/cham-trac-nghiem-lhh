@@ -124,7 +124,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2">
             <h1 class="text-base sm:text-lg font-extrabold text-white truncate">Chấm Thi Trắc Nghiệm AI</h1>
-            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-amber-400 text-slate-900 shrink-0">v2.3</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-amber-400 text-slate-900 shrink-0">v2.4</span>
           </div>
           <p id="headerSubtitle" class="text-xs text-white/90 truncate">THCS Lê Hữu Lập • Lưới 28 câu (0.25đ/câu)</p>
         </div>
@@ -271,30 +271,8 @@
         <img id="previewImage" alt="Xem trước bài làm" class="hidden w-full h-full object-contain">
         <div id="cameraPlaceholder" class="text-center p-4 space-y-2">
           <div class="w-14 h-14 rounded-2xl bg-slate-800 mx-auto flex items-center justify-center text-3xl">📷</div>
-          <p class="text-xs text-slate-300">Bấm <strong>Bật Camera trực tiếp</strong> để dùng Máy quét rảnh tay hoặc <strong>Chụp ảnh</strong></p>
+          <p class="text-xs text-slate-300">Bấm <strong>Chụp bằng Camera gốc điện thoại</strong> hoặc <strong>Bật Camera trực tiếp</strong> rồi bấm <strong>Quét & Chấm ngay</strong></p>
         </div>
-
-        <!-- Khung ngắm Auto-Scan -->
-        <div id="scanGuideOverlay" class="hidden pointer-events-none absolute inset-4 border-2 border-dashed border-emerald-400/90 rounded-2xl flex items-end justify-center pb-2.5">
-          <span id="autoScanStatusPill" class="px-3.5 py-1.5 rounded-full bg-slate-900/90 text-emerald-300 text-xs font-bold shadow">
-            Đang chờ giữ yên khung hình...
-          </span>
-        </div>
-      </div>
-
-      <!-- CÔNG TẮC MÁY QUÉT RẢNH TAY (HYBRID) -->
-      <div class="p-3 rounded-2xl space-y-2 app-input">
-        <div class="flex items-center justify-between gap-2">
-          <label class="flex items-center gap-2 cursor-pointer">
-            <input id="autoScanToggle" type="checkbox" class="w-4 h-4 rounded text-emerald-500">
-            <span class="text-xs sm:text-sm font-bold text-amber-500">⚡ Máy quét rảnh tay (Tự chấm & Tự lưu)</span>
-          </label>
-          <span id="autoScanBadge" class="px-2 py-0.5 rounded-full bg-slate-500/20 text-muted text-[10px] font-bold">Đang tắt</span>
-        </div>
-        <label class="flex items-center gap-2 cursor-pointer pl-6">
-          <input id="autoSaveSafeOnly" type="checkbox" checked class="w-3.5 h-3.5 rounded text-blue-500">
-          <span class="text-[11px] text-muted">Chỉ tự lưu khi không có câu nghi ngờ (nếu có sẽ kêu Tít-tít tạm dừng)</span>
-        </label>
       </div>
 
       <!-- CÁC NÚT ĐIỀU KHIỂN CAMERA -->
@@ -430,7 +408,7 @@
     <!-- FOOTER BẢN QUYỀN -->
     <footer class="text-center text-[11px] text-muted pt-2 pb-4 space-y-1">
       <p class="font-semibold">© 2026 Lê Huy Hùng — GV Trường THCS Lê Hữu Lập</p>
-      <p>Phiên bản v2.3 • Dữ liệu xử lý cục bộ trên trình duyệt, bảo mật thông tin học sinh.</p>
+      <p>Phiên bản v2.4 • Dữ liệu xử lý cục bộ trên trình duyệt, bảo mật thông tin học sinh.</p>
     </footer>
   </main>
 
@@ -456,8 +434,6 @@
       </a>
     </div>
   </nav>
-
-  <canvas id="motionCanvas" width="64" height="48" class="hidden"></canvas>
 
   <script>
     const STORAGE_KEY_CONFIG = 'chamthi_ai_config_v2';
@@ -486,12 +462,6 @@
     let cameraStream = null;
     let keyIndexPointer = 0;
     let badKeySet = new Set();
-
-    // Auto-Scan state
-    let autoScanTimer = null;
-    let lastFrameData = null;
-    let stableFrames = 0;
-    let waitingForNewSheet = false;
     let isScanning = false;
 
     const $ = id => document.getElementById(id);
@@ -507,36 +477,6 @@
           : 'theme-btn w-7 h-7 rounded-lg text-xs flex items-center justify-center hover:bg-white/20 transition';
       });
       localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(config));
-    }
-
-    function playBeep(double = true) {
-      try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const beep = (start, freq, dur) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.value = freq;
-          gain.gain.value = 0.25;
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(ctx.currentTime + start);
-          osc.stop(ctx.currentTime + start + dur);
-        };
-        if (double) {
-          beep(0, 1200, 0.09);
-          beep(0.13, 1500, 0.12);
-        } else {
-          beep(0, 600, 0.15);
-          beep(0.2, 600, 0.15);
-        }
-      } catch (e) {}
-    }
-
-    function vibrateDevice(pattern = [120, 60, 120]) {
-      if (navigator.vibrate) {
-        try { navigator.vibrate(pattern); } catch (e) {}
-      }
     }
 
     function loadState() {
@@ -931,11 +871,11 @@ Trả về ĐÚNG định dạng JSON sau (không thêm giải thích):
       }
     }
 
-    async function handleStudentScan(isAuto = false) {
+    async function handleStudentScan() {
       if (!currentImageDataUrl || isScanning) return;
       isScanning = true;
       const statusEl = $('scanStatusBox');
-      if (!isAuto) showStatus(statusEl, '⏳ Đang chấm bài làm bằng AI...', 'info');
+      showStatus(statusEl, '⏳ Đang chấm bài làm bằng AI...', 'info');
 
       try {
         const processedUrl = await preprocessImage(currentImageDataUrl, config.enhanceImage);
@@ -973,28 +913,9 @@ Trả về ĐÚNG JSON:
 
         renderAnswerGrid();
 
-        const warnCount = currentWarnings.filter(Boolean).length;
         const scoreInfo = computeScore();
-
-        if (isAuto) {
-          const safeOnly = $('autoSaveSafeOnly').checked;
-          if (safeOnly && warnCount > 0) {
-            playBeep(false);
-            vibrateDevice([250, 100, 250]);
-            showStatus(statusEl, `⚠️ Có ${warnCount} câu nghi ngờ! Đã tạm dừng để thầy/cô kiểm tra rồi bấm Lưu.`, 'warning');
-          } else {
-            saveCurrentToResults();
-            playBeep(true);
-            vibrateDevice([120, 60, 120]);
-            showStatus(statusEl, `✅ Đã tự chấm & lưu: ${displayId} (${scoreInfo.scoreStr}đ)`, 'success');
-          }
-          waitingForNewSheet = true;
-          stableFrames = 0;
-        } else {
-          showStatus(statusEl, `✅ Đã quét xong! Đúng ${scoreInfo.correctCount}/${qCount} câu (${scoreInfo.scoreStr}đ).`, 'success');
-        }
+        showStatus(statusEl, `✅ Đã quét xong! Đúng ${scoreInfo.correctCount}/${qCount} câu (${scoreInfo.scoreStr}đ).`, 'success');
       } catch (err) {
-        if (isAuto) playBeep(false);
         showStatus(statusEl, `❌ Lỗi quét bài: ${err.message}`, 'error');
       } finally {
         isScanning = false;
@@ -1268,23 +1189,17 @@ Trả về ĐÚNG JSON:
         $('previewImage').classList.add('hidden');
         $('cameraPlaceholder').classList.add('hidden');
         $('toggleCameraBtn').textContent = 'Tắt Camera';
-        updateAutoScanLoop();
       } catch (err) {
         showStatus($('scanStatusBox'), '❌ Không mở được camera trực tiếp. Hãy cấp quyền hoặc dùng nút Chụp bằng Camera gốc.', 'error');
       }
     }
 
     function stopCamera() {
-      if (autoScanTimer) {
-        clearInterval(autoScanTimer);
-        autoScanTimer = null;
-      }
       if (cameraStream) {
         cameraStream.getTracks().forEach(t => t.stop());
         cameraStream = null;
       }
       $('cameraVideo').classList.add('hidden');
-      $('scanGuideOverlay').classList.add('hidden');
       if (!currentImageDataUrl) $('cameraPlaceholder').classList.remove('hidden');
       $('toggleCameraBtn').textContent = 'Bật Camera trực tiếp';
     }
@@ -1297,80 +1212,6 @@ Trả về ĐÚNG JSON:
       canvas.height = video.videoHeight;
       canvas.getContext('2d').drawImage(video, 0, 0);
       return canvas.toDataURL('image/jpeg', 0.85);
-    }
-
-    function computeFrameDiff(dataA, dataB) {
-      let diff = 0;
-      const len = dataA.length;
-      for (let i = 0; i < len; i += 16) {
-        diff += Math.abs(dataA[i] - dataB[i]);
-      }
-      return diff / (len / 16);
-    }
-
-    function updateAutoScanLoop() {
-      const enabled = $('autoScanToggle').checked;
-      $('autoScanBadge').textContent = enabled ? 'Đang bật' : 'Đang tắt';
-      $('autoScanBadge').className = enabled
-        ? 'px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-500 text-[10px] font-bold'
-        : 'px-2 py-0.5 rounded-full bg-slate-500/20 text-muted text-[10px] font-bold';
-
-      if (autoScanTimer) {
-        clearInterval(autoScanTimer);
-        autoScanTimer = null;
-      }
-      if (!enabled || !cameraStream) {
-        $('scanGuideOverlay').classList.add('hidden');
-        return;
-      }
-
-      $('scanGuideOverlay').classList.remove('hidden');
-      const mCanvas = $('motionCanvas');
-      const mCtx = mCanvas.getContext('2d');
-
-      autoScanTimer = setInterval(() => {
-        if (isScanning || !cameraStream) return;
-        const video = $('cameraVideo');
-        if (!video.videoWidth) return;
-
-        mCtx.drawImage(video, 0, 0, 64, 48);
-        const curData = mCtx.getImageData(0, 0, 64, 48).data;
-
-        if (!lastFrameData) {
-          lastFrameData = new Uint8ClampedArray(curData);
-          return;
-        }
-
-        const diff = computeFrameDiff(lastFrameData, curData);
-        lastFrameData = new Uint8ClampedArray(curData);
-
-        if (waitingForNewSheet) {
-          if (diff > 18) {
-            waitingForNewSheet = false;
-            stableFrames = 0;
-            $('autoScanStatusPill').textContent = 'Phát hiện bài mới... giữ yên!';
-          } else {
-            $('autoScanStatusPill').textContent = 'Đã lưu • Hãy lật sang bài tiếp theo';
-          }
-          return;
-        }
-
-        if (diff < 6.5) {
-          stableFrames++;
-          $('autoScanStatusPill').textContent = `Giữ yên... (${stableFrames}/3)`;
-          if (stableFrames >= 3) {
-            stableFrames = 0;
-            currentImageDataUrl = captureFrameFromVideo();
-            if (currentImageDataUrl) {
-              $('autoScanStatusPill').textContent = 'Đang chấm bằng AI...';
-              handleStudentScan(true);
-            }
-          }
-        } else {
-          stableFrames = 0;
-          $('autoScanStatusPill').textContent = 'Đang di chuyển • Giữ yên để tự quét';
-        }
-      }, 280);
     }
 
     document.addEventListener('DOMContentLoaded', () => {
@@ -1405,13 +1246,12 @@ Trả về ĐÚNG JSON:
         img.src = currentImageDataUrl;
         img.classList.remove('hidden');
         $('cameraPlaceholder').classList.add('hidden');
-        handleStudentScan(false);
+        handleStudentScan();
       };
 
       $('nativeCameraInput').onchange = handleStudentImageSelect;
       $('fileUploadInput').onchange = handleStudentImageSelect;
       $('toggleCameraBtn').onclick = toggleCamera;
-      $('autoScanToggle').onchange = updateAutoScanLoop;
 
       $('scanNowBtn').onclick = () => {
         if (cameraStream) {
@@ -1421,7 +1261,7 @@ Trả về ĐÚNG JSON:
           showStatus($('scanStatusBox'), 'Chưa có ảnh bài làm! Hãy chụp hoặc bật camera trước.', 'warning');
           return;
         }
-        handleStudentScan(false);
+        handleStudentScan();
       };
 
       $('modeRegularBtn').onclick = () => setScanMode('regular');
