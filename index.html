@@ -83,7 +83,10 @@
           </svg>
         </div>
         <div>
-          <h1 class="text-base sm:text-lg font-extrabold leading-tight tracking-tight">Chấm Thi Trắc Nghiệm AI</h1>
+          <h1 class="text-base sm:text-lg font-extrabold leading-tight tracking-tight flex items-center gap-2">
+            <span>Chấm Thi Trắc Nghiệm AI</span>
+            <span class="text-[10px] font-bold bg-yellow-300 text-indigo-900 px-1.5 py-0.5 rounded-md shadow-xs">v2.0</span>
+          </h1>
           <p id="headerSubtitle" class="text-xs text-blue-100 font-medium">THCS Lê Hữu Lập • Lưới 28 câu (0.25đ/câu)</p>
         </div>
       </div>
@@ -361,36 +364,36 @@
               <span>⚡</span> Duyệt nhanh 2 giây
             </h2>
             <p class="text-[11px] text-slate-500">Bấm vào ô bất kỳ để sửa đáp án</p>
+        <!-- Thanh Quét & Hiển thị Số báo danh (SBD) / Số phách đặt ngay trên khu vực câu hỏi -->
+        <div class="px-3 sm:px-4 py-2.5 bg-indigo-50/70 border-b border-indigo-100 space-y-2">
+          <!-- Nút chuyển đổi 2 chế độ: Kiểm tra thường xuyên vs Định kỳ (Cắt phách) -->
+          <div class="flex items-center gap-1.5 bg-white p-1 rounded-xl border border-indigo-200 shadow-xs">
+            <button type="button" id="modeRegularBtn" class="flex-1 py-1.5 px-2 rounded-lg text-[11px] sm:text-xs font-bold transition bg-indigo-600 text-white shadow-xs">
+              📝 Thường xuyên (Họ tên)
+            </button>
+            <button type="button" id="modeExamBtn" class="flex-1 py-1.5 px-2 rounded-lg text-[11px] sm:text-xs font-bold transition text-slate-600 hover:bg-slate-100">
+              ✂️ Định kỳ (Số phách)
+            </button>
           </div>
-          <div class="text-right">
-            <div class="text-lg sm:text-xl font-extrabold text-indigo-700 leading-none">
-              <span id="liveScoreEl">0.00</span><span class="text-xs font-semibold text-slate-400">/<span id="liveTotalScoreEl">7.00</span>đ</span>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-1 min-w-[200px]">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer select-none bg-white px-2.5 py-1.5 rounded-xl border border-indigo-200 text-xs font-bold text-indigo-800 shrink-0 shadow-sm">
+                <input type="checkbox" id="scanSbdToggle" checked class="w-4 h-4 accent-indigo-600 rounded">
+                <span id="scanIdToggleLabel">Quét Tên/SBD</span>
+              </label>
+              <div class="flex items-center gap-1.5 flex-1">
+                <span id="sbdBadgeLabel" class="text-xs font-extrabold text-indigo-900 shrink-0">SBD:</span>
+                <input type="text" id="sbdBadgeInput" placeholder="Chưa có"
+                  class="w-full max-w-[110px] rounded-xl border border-indigo-300 bg-white px-2.5 py-1 text-sm font-extrabold text-indigo-700 text-center focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              </div>
             </div>
-            <div class="text-[11px] font-semibold text-slate-600 mt-0.5">
-              Đúng: <span id="liveCorrectCountEl" class="text-emerald-600">0</span>/<span id="liveQuestionCountEl">28</span>
-              • Nghi ngờ: <span id="liveWarningCountEl" class="text-amber-600">0</span>
-            </div>
+            <button type="button" id="rescanSbdBtn" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1 shadow-sm active:scale-95 transition shrink-0">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+              </svg>
+              <span id="rescanBtnLabel">Quét lại</span>
+            </button>
           </div>
-        </div>
-
-        <div class="px-3 sm:px-4 py-2.5 bg-indigo-50/70 border-b border-indigo-100 flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2 flex-1 min-w-[200px]">
-            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none bg-white px-2.5 py-1.5 rounded-xl border border-indigo-200 text-xs font-bold text-indigo-800 shrink-0 shadow-sm">
-              <input type="checkbox" id="scanSbdToggle" checked class="w-4 h-4 accent-indigo-600 rounded">
-              <span>Quét SBD</span>
-            </label>
-            <div class="flex items-center gap-1.5 flex-1">
-              <span class="text-xs font-extrabold text-indigo-900 shrink-0">SBD:</span>
-              <input type="text" id="sbdBadgeInput" placeholder="Chưa có"
-                class="w-full max-w-[110px] rounded-xl border border-indigo-300 bg-white px-2.5 py-1 text-sm font-extrabold text-indigo-700 text-center focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            </div>
-          </div>
-          <button type="button" id="rescanSbdBtn" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1 shadow-sm active:scale-95 transition shrink-0">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-            </svg>
-            <span>Quét lại SBD</span>
-          </button>
         </div>
 
         <div class="px-4 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-semibold">
@@ -459,13 +462,13 @@
             </tr>
           </tbody>
         </table>
-      </div>
-    </section>
-
-  </main>
-
-  <footer class="text-center text-xs text-slate-400 py-4 px-4">
-    Ứng dụng Chấm Thi Trắc Nghiệm AI — THCS Lê Hữu Lập • Chạy cục bộ trên trình duyệt, không thu thập dữ liệu học sinh.
+  <footer class="text-center text-xs text-slate-500 py-5 px-4 space-y-1">
+    <p class="font-semibold text-slate-600">
+      © 2026 <strong>Lê Huy Hùng</strong> — GV Trường THCS Lê Hữu Lập
+    </p>
+    <p class="text-[11px] text-slate-400">
+      Phiên bản <strong>v2.0</strong> • Chạy cục bộ trên trình duyệt, bảo mật dữ liệu học sinh.
+    </p>
   </footer>
 
   <!-- Modal sửa nhanh 1 câu hỏi -->
@@ -514,10 +517,14 @@
       SCORE_PER_Q: 'lhl_score_per_question',
       PREPROCESS: 'lhl_preprocess_enabled',
       RESULTS: 'lhl_graded_results',
-      AUTO_SCAN_ONLY_CLEAN: 'lhl_auto_scan_only_clean'
+      AUTO_SCAN_ONLY_CLEAN: 'lhl_auto_scan_only_clean',
+      SCAN_MODE: 'lhl_scan_mode'
     };
 
     const el = (id) => document.getElementById(id);
+
+    // Chế độ nhận diện: 'regular' (Thường xuyên: Họ tên + Lớp) | 'exam' (Định kỳ: Số phách)
+    let currentScanMode = 'regular';
 
     // Biến trạng thái Máy quét rảnh tay (Motion / Stability Detection)
     let autoScanTimer = null;
@@ -674,11 +681,39 @@
       const sbdVal = (el('sbdBadgeInput').value || '').trim();
       currentSbd = sbdVal;
       const parts = [];
-      if (sbdVal) parts.push(`SBD ${sbdVal}`);
-      if (currentDetectedName) parts.push(currentDetectedName);
+      if (currentScanMode === 'exam') {
+        if (sbdVal) parts.push(`Phách ${sbdVal}`);
+      } else {
+        if (sbdVal) parts.push(`SBD ${sbdVal}`);
+        if (currentDetectedName) parts.push(currentDetectedName);
+      }
       if (parts.length > 0) {
         el('studentNameInput').value = parts.join(' - ');
       }
+    }
+
+    function applyScanModeUI(mode) {
+      currentScanMode = mode === 'exam' ? 'exam' : 'regular';
+      const regularBtn = el('modeRegularBtn');
+      const examBtn = el('modeExamBtn');
+      if (currentScanMode === 'exam') {
+        examBtn.className = 'flex-1 py-1.5 px-2 rounded-lg text-[11px] sm:text-xs font-bold transition bg-indigo-600 text-white shadow-xs';
+        regularBtn.className = 'flex-1 py-1.5 px-2 rounded-lg text-[11px] sm:text-xs font-bold transition text-slate-600 hover:bg-slate-100';
+        el('scanIdToggleLabel').textContent = 'Quét Số phách';
+        el('sbdBadgeLabel').textContent = 'Phách:';
+        el('sbdBadgeInput').placeholder = 'VD: 107';
+        el('rescanBtnLabel').textContent = 'Quét lại Phách';
+        el('studentNameInput').placeholder = 'Số phách (tùy chọn ghi chú thêm)';
+      } else {
+        regularBtn.className = 'flex-1 py-1.5 px-2 rounded-lg text-[11px] sm:text-xs font-bold transition bg-indigo-600 text-white shadow-xs';
+        examBtn.className = 'flex-1 py-1.5 px-2 rounded-lg text-[11px] sm:text-xs font-bold transition text-slate-600 hover:bg-slate-100';
+        el('scanIdToggleLabel').textContent = 'Quét Tên/SBD';
+        el('sbdBadgeLabel').textContent = 'SBD:';
+        el('sbdBadgeInput').placeholder = 'Chưa có';
+        el('rescanBtnLabel').textContent = 'Quét lại SBD';
+        el('studentNameInput').placeholder = 'Họ tên / SBD học sinh (tùy chọn, VD: Nguyễn Văn An - 01)';
+      }
+      try { localStorage.setItem(STORAGE_KEYS.SCAN_MODE, currentScanMode); } catch (_) {}
     }
 
     function loadSettings() {
@@ -697,12 +732,14 @@
         el('preprocessToggle').checked = savedPrep === null ? true : savedPrep === 'true';
         const savedOnlyClean = localStorage.getItem(STORAGE_KEYS.AUTO_SCAN_ONLY_CLEAN);
         el('autoSaveOnlyCleanToggle').checked = savedOnlyClean === null ? true : savedOnlyClean === 'true';
+        currentScanMode = localStorage.getItem(STORAGE_KEYS.SCAN_MODE) || 'regular';
 
         const savedResults = localStorage.getItem(STORAGE_KEYS.RESULTS);
         if (savedResults) gradedResults = JSON.parse(savedResults) || [];
       } catch (e) {
         console.error('Lỗi đọc localStorage:', e);
       }
+      applyScanModeUI(currentScanMode);
       updateConfigStatusUI();
       renderResultsTable();
       renderReviewGrid();
@@ -1096,9 +1133,13 @@
       el('scanNowBtn').disabled = true;
 
       const sbdInstruction = shouldScanSbd
-        ? `\nĐồng thời đọc thông tin học sinh viết tay ở phía trên bảng trắc nghiệm (nếu có):
+        ? (currentScanMode === 'exam'
+            ? `\nĐồng thời đọc SỐ PHÁCH (hoặc Mã phách) viết tay ở phía trên/góc bảng trắc nghiệm (bài thi đã cắt phách nên không có tên học sinh):
+- Trường "sbd": chỉ lấy phần số/mã Số phách (ví dụ viết "Phách: 107" hoặc "Số phách 107" thì trả về "107"). Nếu không thấy để "".
+- Trường "name": luôn để "".`
+            : `\nĐồng thời đọc thông tin học sinh viết tay ở phía trên bảng trắc nghiệm (nếu có):
 - Trường "sbd": chỉ lấy phần số/mã Số báo danh (ví dụ viết "SBD: 107" thì trả về "107"). Nếu không thấy để "".
-- Trường "name": tên học sinh viết tay (ví dụ "Thủy"). Nếu không thấy để "".`
+- Trường "name": họ và tên học sinh viết tay (ví dụ "Nguyễn Văn An" hoặc "Thủy"). Nếu không thấy để "".`)
         : `\nĐặt "sbd": "" và "name": "".`;
 
       const prompt = `Hãy đọc bảng đáp án trắc nghiệm viết tay gồm đúng ${qCount} câu (từ Câu 1 đến Câu ${qCount}, xếp theo hàng từ trái sang phải, trên xuống dưới hoặc theo thứ tự đánh số) trong ảnh này.${sbdInstruction}
@@ -1203,20 +1244,20 @@ Quy tắc bắt buộc:
       btn.textContent = 'Đang đọc...';
       try {
         const { rawText } = await callGeminiWithFallback(
-          'Hãy đọc Số báo danh (SBD) và tên học sinh viết tay ở phía trên bảng trắc nghiệm trong ảnh này. CHỈ trả về đúng JSON: {"sbd":"107","name":"Thủy"}',
+          currentScanMode === 'exam'
+            ? 'Hãy đọc SỐ PHÁCH (hoặc Mã phách) viết tay ở phía trên/góc bảng trắc nghiệm trong ảnh này. CHỈ trả về đúng JSON: {"sbd":"107","name":""}'
+            : 'Hãy đọc Số báo danh (SBD) và Họ tên học sinh viết tay ở phía trên bảng trắc nghiệm trong ảnh này. CHỈ trả về đúng JSON: {"sbd":"107","name":"Thủy"}',
           base64Image,
           (msg) => updateStatusBar('loading', msg)
         );
         const parsed = JSON.parse(rawText.replace(/```json/gi, '').replace(/```/g, '').trim());
-        currentSbd = String(parsed.sbd || '').replace(/^SBD\s*[:\-]?\s*/i, '').trim();
-        currentDetectedName = String(parsed.name || '').trim();
+        currentSbd = String(parsed.sbd || '').replace(/^(SBD|Phách|Số phách)\s*[:\-]?\s*/i, '').trim();
+        currentDetectedName = currentScanMode === 'exam' ? '' : String(parsed.name || '').trim();
         el('sbdBadgeInput').value = currentSbd;
         syncStudentInfoField();
         playBeep(988, 0.1);
-        updateStatusBar('success', currentSbd ? `✅ Đã nhận diện SBD: ${currentSbd}${currentDetectedName ? ' (' + currentDetectedName + ')' : ''}` : 'Không tìm thấy SBD rõ ràng.');
-      } catch (err) {
-        updateStatusBar('error', err.message || 'Không thể quét lại SBD.');
-      } finally {
+        const label = currentScanMode === 'exam' ? 'Số phách' : 'SBD';
+        updateStatusBar('success', currentSbd ? `✅ Đã nhận diện ${label}: ${currentSbd}${currentDetectedName ? ' (' + currentDetectedName + ')' : ''}` : `Không tìm thấy ${label} rõ ràng.`);
         btn.disabled = false;
         btn.innerHTML = oldHtml;
       }
@@ -1606,6 +1647,14 @@ Quy tắc:
       el('scanNowBtn').addEventListener('click', () => scanAndGrade({ fromAutoScan: false }));
       el('scanSbdToggle').addEventListener('change', () => {
         try { localStorage.setItem(STORAGE_KEYS.SCAN_SBD, el('scanSbdToggle').checked ? 'true' : 'false'); } catch (_) {}
+      });
+      el('modeRegularBtn').addEventListener('click', () => {
+        applyScanModeUI('regular');
+        showToast('Đã chuyển sang chế độ Thường xuyên (Họ tên/SBD)', 'info');
+      });
+      el('modeExamBtn').addEventListener('click', () => {
+        applyScanModeUI('exam');
+        showToast('Đã chuyển sang chế độ Định kỳ (Quét Số phách)', 'info');
       });
       el('sbdBadgeInput').addEventListener('input', syncStudentInfoField);
       el('rescanSbdBtn').addEventListener('click', rescanSbdOnly);
