@@ -124,7 +124,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2">
             <h1 class="text-base sm:text-lg font-extrabold text-white truncate">Chấm Thi Trắc Nghiệm AI</h1>
-            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-amber-400 text-slate-900 shrink-0">v2.4</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-amber-400 text-slate-900 shrink-0">v2.5</span>
           </div>
           <p id="headerSubtitle" class="text-xs text-white/90 truncate">THCS Lê Hữu Lập • Lưới 28 câu (0.25đ/câu)</p>
         </div>
@@ -319,6 +319,12 @@
         </div>
       </div>
 
+      <!-- BANNER ĐANG SỬA BÀI CŨ -->
+      <div id="editingBanner" class="hidden px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/50 text-amber-500 text-xs font-semibold flex items-center justify-between gap-2">
+        <span id="editingBannerText">✏️ Đang sửa bài...</span>
+        <button type="button" id="cancelEditBannerBtn" class="underline font-bold shrink-0">Hủy</button>
+      </div>
+
       <!-- CHUYỂN ĐỔI 2 CHẾ ĐỘ NHẬN DIỆN -->
       <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl app-input">
         <button id="modeRegularBtn" type="button" class="py-2.5 px-2 rounded-xl text-xs font-bold bg-indigo-600 text-white transition">
@@ -358,9 +364,14 @@
       <div class="space-y-2.5 pt-2 border-t" style="border-color: var(--border-card);">
         <input id="studentInfoInput" type="text" placeholder="Họ tên / SBD học sinh (tùy chọn, VD: Nguyễn Văn A - 05)"
           class="app-input w-full px-3 py-2.5 text-sm">
-        <button id="saveResultBtn" type="button" class="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow transition">
-          ✓ Xác nhận & Lưu vào bảng điểm
-        </button>
+        <div class="flex gap-2">
+          <button id="saveResultBtn" type="button" class="flex-1 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow transition">
+            ✓ Xác nhận & Lưu vào bảng điểm
+          </button>
+          <button id="cancelEditBtn" type="button" class="hidden px-4 py-3.5 rounded-2xl border text-xs font-bold transition app-input">
+            Hủy sửa
+          </button>
+        </div>
       </div>
     </section>
 
@@ -369,7 +380,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-sm sm:text-base font-bold">📊 Bảng kết quả đã chấm (<span id="resultsCountEl">0</span> bài)</h2>
-          <p class="text-[11px] text-muted">Tự động lưu tạm trên trình duyệt, không mất khi tải lại trang</p>
+          <p class="text-[11px] text-muted">Tự động lưu tạm trên trình duyệt • Bấm ✏️ để sửa & lưu đè bài cũ</p>
         </div>
         <button id="clearResultsBtn" type="button" class="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-500 text-xs font-bold transition">
           Xóa hết
@@ -393,7 +404,7 @@
               <th class="px-2.5 py-2.5">Họ tên / SBD</th>
               <th class="px-2.5 py-2.5 text-center">Đúng</th>
               <th class="px-2.5 py-2.5 text-center">Điểm</th>
-              <th class="px-2.5 py-2.5 text-right">Xóa</th>
+              <th class="px-2.5 py-2.5 text-right">Thao tác</th>
             </tr>
           </thead>
           <tbody id="resultsTableBody" class="divide-y" style="border-color: var(--border-card);">
@@ -408,7 +419,7 @@
     <!-- FOOTER BẢN QUYỀN -->
     <footer class="text-center text-[11px] text-muted pt-2 pb-4 space-y-1">
       <p class="font-semibold">© 2026 Lê Huy Hùng — GV Trường THCS Lê Hữu Lập</p>
-      <p>Phiên bản v2.4 • Dữ liệu xử lý cục bộ trên trình duyệt, bảo mật thông tin học sinh.</p>
+      <p>Phiên bản v2.5 • Dữ liệu xử lý cục bộ trên trình duyệt, bảo mật thông tin học sinh.</p>
     </footer>
   </main>
 
@@ -463,6 +474,7 @@
     let keyIndexPointer = 0;
     let badKeySet = new Set();
     let isScanning = false;
+    let editingResultId = null;
 
     const $ = id => document.getElementById(id);
 
@@ -649,7 +661,45 @@
       currentName = '';
       $('sbdDisplayBadge').textContent = 'Chưa có';
       $('studentInfoInput').value = '';
+      clearEditMode();
     }
+
+    function clearEditMode() {
+      editingResultId = null;
+      $('editingBanner').classList.add('hidden');
+      $('cancelEditBtn').classList.add('hidden');
+      $('saveResultBtn').textContent = '✓ Xác nhận & Lưu vào bảng điểm';
+      $('saveResultBtn').className = 'flex-1 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow transition';
+    }
+
+    window.editResult = function(id) {
+      const idx = results.findIndex(r => r.id === id);
+      if (idx === -1) return;
+      const item = results[idx];
+
+      editingResultId = item.id;
+      const ansStr = (item.studentAnswers || '').toUpperCase();
+      currentAnswers = Array.from({ length: config.questionCount }, (_, i) => {
+        const ch = ansStr[i];
+        return ['A', 'B', 'C', 'D'].includes(ch) ? ch : '-';
+      });
+      currentWarnings = currentAnswers.map(a => a === '-');
+      currentSbd = item.sbd || '';
+      currentName = item.name || '';
+
+      const displayId = [currentName, currentSbd].filter(Boolean).join(' - ') || `Bài ${idx + 1}`;
+      $('sbdDisplayBadge').textContent = displayId;
+      $('studentInfoInput').value = displayId;
+
+      $('editingBannerText').textContent = `✏️ Đang sửa STT ${idx + 1}: ${displayId}`;
+      $('editingBanner').classList.remove('hidden');
+      $('cancelEditBtn').classList.remove('hidden');
+      $('saveResultBtn').textContent = `💾 Cập nhật lại bài ${displayId}`;
+      $('saveResultBtn').className = 'flex-1 py-3.5 rounded-2xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm shadow transition';
+
+      renderAnswerGrid();
+      $('secReview').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
 
     function updateConfigUI() {
       const qCount = parseInt($('questionCountInput').value, 10) || config.questionCount;
@@ -874,6 +924,7 @@ Trả về ĐÚNG định dạng JSON sau (không thêm giải thích):
     async function handleStudentScan() {
       if (!currentImageDataUrl || isScanning) return;
       isScanning = true;
+      clearEditMode();
       const statusEl = $('scanStatusBox');
       showStatus(statusEl, '⏳ Đang chấm bài làm bằng AI...', 'info');
 
@@ -1030,6 +1081,10 @@ Trả về ĐÚNG JSON:
       $('liveWarningCountEl').textContent = warnCount;
     }
 
+    function normalizeId(str) {
+      return (str || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    }
+
     function saveCurrentToResults() {
       const info = computeScore();
       const rawInput = $('studentInfoInput').value.trim();
@@ -1044,12 +1099,11 @@ Trả về ĐÚNG JSON:
         } else {
           const parts = rawInput.split(/\s*-\s*/);
           name = parts[0] || rawInput;
-          if (parts[1]) sbd = parts[1];
+          sbd = parts[1] || '';
         }
       }
 
-      results.push({
-        id: Date.now(),
+      const entryData = {
         sbd: sbd || '',
         name: name || (isExam ? '' : `HS ${results.length + 1}`),
         className: config.className || '',
@@ -1059,11 +1113,53 @@ Trả về ĐÚNG JSON:
         correctList: info.correctList,
         wrongList: info.wrongList,
         time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      };
+
+      // Trường hợp 1: Đang ở chế độ sửa trực tiếp bài cũ
+      if (editingResultId !== null) {
+        const idx = results.findIndex(r => r.id === editingResultId);
+        if (idx !== -1) {
+          results[idx] = { ...results[idx], ...entryData };
+          saveResults();
+          resetCurrentAnswers();
+          renderAnswerGrid();
+          return `✅ Đã cập nhật đè bài STT ${idx + 1} (${entryData.score}đ)!`;
+        }
+      }
+
+      // Trường hợp 2: Kiểm tra trùng SBD / Số phách (hoặc trùng Họ tên + SBD)
+      const normSbd = normalizeId(entryData.sbd);
+      const normName = normalizeId(entryData.name);
+      const dupIdx = results.findIndex(r => {
+        if (isExam) {
+          return normSbd && normalizeId(r.sbd) === normSbd;
+        }
+        return (normSbd && normalizeId(r.sbd) === normSbd) ||
+               (normName && normalizeId(r.name) === normName && normalizeId(r.sbd) === normSbd);
       });
 
+      if (dupIdx !== -1) {
+        const old = results[dupIdx];
+        const oldLabel = [old.name, old.sbd].filter(Boolean).join(' - ') || `STT ${dupIdx + 1}`;
+        const overwrite = confirm(
+          `Đã có thí sinh [${oldLabel}] trong danh sách (STT ${dupIdx + 1}, điểm cũ: ${old.score}đ).\n\n` +
+          `• Bấm OK để GHI ĐÈ kết quả mới (${entryData.score}đ) lên dòng cũ.\n` +
+          `• Bấm Cancel (Hủy) để LƯU THÊM thành dòng mới.`
+        );
+        if (overwrite) {
+          results[dupIdx] = { ...results[dupIdx], ...entryData };
+          saveResults();
+          resetCurrentAnswers();
+          renderAnswerGrid();
+          return `✅ Đã ghi đè kết quả mới cho [${oldLabel}] (${entryData.score}đ)!`;
+        }
+      }
+
+      results.push({ id: Date.now(), ...entryData });
       saveResults();
       resetCurrentAnswers();
       renderAnswerGrid();
+      return '✅ Đã lưu bài vào bảng điểm!';
     }
 
     function renderResultsTable() {
@@ -1077,14 +1173,16 @@ Trả về ĐÚNG JSON:
 
       tbody.innerHTML = results.map((item, idx) => {
         const label = [item.name, item.sbd].filter(Boolean).join(' - ') || `Bài ${idx + 1}`;
+        const isEditing = item.id === editingResultId;
         return `
-          <tr class="table-row">
+          <tr class="table-row ${isEditing ? 'bg-amber-500/10' : ''}">
             <td class="px-2.5 py-2.5 text-muted">${idx + 1}</td>
             <td class="px-2.5 py-2.5 font-semibold">${label}</td>
             <td class="px-2.5 py-2.5 text-center text-emerald-500 font-bold">${item.correctCount}</td>
             <td class="px-2.5 py-2.5 text-center text-amber-500 font-extrabold">${item.score}</td>
-            <td class="px-2.5 py-2.5 text-right">
-              <button type="button" onclick="deleteResult(${item.id})" class="text-rose-500 hover:text-rose-400 font-bold px-2 py-0.5">✕</button>
+            <td class="px-2.5 py-2.5 text-right whitespace-nowrap">
+              <button type="button" onclick="editResult(${item.id})" class="text-amber-500 hover:text-amber-400 font-bold px-2 py-0.5" title="Sửa bài này">✏️</button>
+              <button type="button" onclick="deleteResult(${item.id})" class="text-rose-500 hover:text-rose-400 font-bold px-1.5 py-0.5" title="Xóa bài này">✕</button>
             </td>
           </tr>
         `;
@@ -1092,8 +1190,10 @@ Trả về ĐÚNG JSON:
     }
 
     window.deleteResult = function(id) {
+      if (editingResultId === id) resetCurrentAnswers();
       results = results.filter(r => r.id !== id);
       saveResults();
+      renderAnswerGrid();
     };
 
     function buildExcelWorkbook() {
@@ -1268,14 +1368,24 @@ Trả về ĐÚNG JSON:
       $('modeExamBtn').onclick = () => setScanMode('exam');
       $('rescanSbdBtn').onclick = rescanSbdOnly;
       $('saveResultBtn').onclick = () => {
-        saveCurrentToResults();
-        showStatus($('scanStatusBox'), '✅ Đã lưu bài vào bảng điểm!', 'success');
+        const msg = saveCurrentToResults();
+        showStatus($('scanStatusBox'), msg, 'success');
       };
+
+      const cancelEditHandler = () => {
+        resetCurrentAnswers();
+        renderAnswerGrid();
+        renderResultsTable();
+      };
+      $('cancelEditBtn').onclick = cancelEditHandler;
+      $('cancelEditBannerBtn').onclick = cancelEditHandler;
 
       $('clearResultsBtn').onclick = () => {
         if (confirm('Bạn có chắc muốn xóa toàn bộ danh sách bài đã chấm?')) {
           results = [];
+          resetCurrentAnswers();
           saveResults();
+          renderAnswerGrid();
         }
       };
 
